@@ -597,12 +597,24 @@
     gap: 8px;
     flex-shrink: 0;
   }
-  .registo-acoes button {
-    width: auto;
-    padding: 6px 12px;
-    font-size: 0.85rem;
-    margin: 0;
-  }
+  html += `
+          <div class="registo-item">
+            <div class="registo-num">#${idx + 1}</div>
+            <div class="registo-info">
+              <p style="margin:0;"><strong>Código: ${codigo}</strong></p>
+              <p style="margin:2px 0;">Qtd: ${qtd} x ${preco.toFixed(2)} MT | <strong>Total: ${total.toFixed(2)} MT</strong></p>
+              <p style="margin:0; font-size:0.85rem; color:#94a3b8;">${metodo} • ${dataTxt}</p>
+            </div>
+            <div class="registo-acoes">
+              <button class="btn-success" onclick="abrirReciboAntigo(${idx}); setTimeout(descarregarPDF, 150);">
+                📥 Descarregar
+              </button>
+              <button class="btn-primary" onclick="abrirReciboAntigo(${idx}); setTimeout(imprimirRecibo, 150);">
+                🖨️ Imprimir
+              </button>
+            </div>
+          </div>
+        `;
         });
         area.innerHTML = html;
       } catch (err) {
