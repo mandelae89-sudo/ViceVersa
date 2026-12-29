@@ -103,23 +103,35 @@
     }
 
     function iniciarCamera() {
-      setStatus('A abrir câmara...');
-      if (!html5QrCode) {
-        html5QrCode = new Html5Qrcode("reader", {
-          formatsToSupport: [
-            Html5QrcodeSupportedFormats.EAN_13,
-            Html5QrcodeSupportedFormats.EAN_8,
-            Html5QrcodeSupportedFormats.CODE_128,
-            Html5QrcodeSupportedFormats.UPC_A,
-            Html5QrcodeSupportedFormats.QR_CODE
-          ]
+      try {
+        if (typeof Html5Qrcode === 'undefined') {
+          setStatus('Erro: o leitor de câmara ainda não carregou. Recarrega a página.');
+          return;
+        }
+        setStatus('A abrir câmara...');
+        if (!html5QrCode) {
+          html5QrCode = new Html5Qrcode("reader");
+        }
+        html5QrCode.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 150 } },
+          (decodedText) => {
+            document.getElementById('codigoManual').value = decodedText.trim();
+            pararCamera();
+            buscarProduto(decodedText);
+          },
+          () => {}
+        ).then(() => {
+          document.getElementById('btnAbrirCam').style.display = 'none';
+          document.getElementById('btnFecharCam').style.display = 'block';
+          setStatus('Aponta a câmara para o código de barras.');
+        }).catch(err => {
+          setStatus('Erro ao abrir câmara: ' + err);
         });
+      } catch (e) {
+        setStatus('Erro: ' + e.message);
       }
-      html5QrCode.start(
-        { facingMode: "environment" },
-        { fps: 12, qrbox: { width: 250, height: 140 } },
-        (decodedText) => {
-          document.getElementById('codigoManual').value = decodedText.trim();
+    }').value = decodedText.trim();
           pararCamera();
           buscarProduto(decodedText);
         },
