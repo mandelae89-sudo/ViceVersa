@@ -1,0 +1,128 @@
+﻿<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VICE_VERSA Das Neves - Vendas & Scan</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; min-height: 100vh; }
+    .container { max-width: 480px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; text-align: center; margin-bottom: 16px; color: #38bdf8; }
+    #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #1e293b; }
+    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-top: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+    button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; transition: opacity 0.2s; }
+    button:active { opacity: 0.8; }
+    .btn-primary { background: #0ea5e9; color: white; }
+    .btn-success { background: #22c55e; color: white; }
+    .btn-danger { background: #ef4444; color: white; }
+    label { font-size: 0.9rem; color: #cbd5e1; display: block; margin-top: 4px; }
+    input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; margin-top: 6px; font-size: 1rem; }
+    input:focus { outline: none; border-color: #38bdf8; }
+    .status { font-size: 0.9rem; margin-top: 14px; text-align: center; color: #cbd5e1; padding: 10px; background: #1e293b; border-radius: 8px; }
+    .produto-info h3 { margin: 0 0 10px 0; color: #38bdf8; font-size: 1.25rem; }
+    .produto-info p { margin: 6px 0; font-size: 0.95rem; }
+    .total-box { margin-top: 10px; font-size: 1.1rem; font-weight: bold; color: #4ade80; text-align: right; }
+    .lista-resultados { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .item-resultado {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-top: 0;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      font-weight: normal;
+      font-size: 0.95rem;
+    }
+    .item-resultado strong { color: #38bdf8; display: block; margin-bottom: 2px; }
+    .item-resultado span { font-size: 0.85rem; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>VICE_VERSA Das Neves</h1>
+
+    <div id="reader"></div>
+    <button class="btn-primary" id="btnAbrirCam" onclick="iniciarCamera()">Abrir Câmara / Scan</button>
+    <button class="btn-danger" id="btnFecharCam" onclick="pararCamera()" style="display:none;">Fechar Câmara</button>
+
+    <div class="card">
+      <label for="codigoManual">Ou digita o nome / bipa o código de barras:</label>
+      <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" autocomplete="off" />
+      <button class="btn-primary" onclick="buscarProduto(document.getElementById('codigoManual').value)">
+        Procurar Produto
+      </button>
+      <div id="listaResultados" class="lista-resultados"></div>
+    </div>
+
+    <div class="card produto-info" id="resultado" style="display:none;">
+      <h3 id="prodNome"></h3>
+      <p><strong>Categoria:</strong> <span id="prodCategoria"></span></p>
+      <p><strong>Código:</strong> <span id="prodCodigo"></span></p>
+      <p><strong>Preço:</strong> <span id="prodPreco"></span> MT</p>
+      <p><strong>Stock atual:</strong> <span id="prodStock"></span></p>
+
+      <label for="qtdVenda" style="margin-top:12px;">Quantidade:</label>
+      <input type="number" id="qtdVenda" value="1" min="1" oninput="atualizarTotal()" />
+      <div class="total-box">Total: <span id="totalVenda">0</span> MT</div>
+
+      <button class="btn-success" onclick="registarVenda()">Registar Venda</button>
+    </div>
+
+    <div class="status" id="status">Pronto para ler códigos ou pesquisar por nome.</div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ffdzqqbpbhuxnygmsjbx.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_4804B4uMtpQraQrMbmTLLA_g3iWifav';
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let produtoAtual = null;
+    let html5QrCode = null;
+
+    function setStatus(msg) {
+      document.getElementById('status').textContent = msg;
+    }
+
+    // Permite carregar em Enter no campo de pesquisa
+    document.getElementById('codigoManual').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        buscarProduto(this.value);
+      }
+    });
+
+    function atualizarTotal() {
+      if (!produtoAtual) return;
+      const qtd = parseInt(document.getElementById('qtdVenda').value) || 1;
+      const preco = Number(produtoAtual.preco_venda || 0);
+      document.getElementById('totalVenda').textContent = (preco * qtd).toLocaleString('pt-PT');
+    }
+
+    function iniciarCamera() {
+      setStatus('A abrir câmara...');
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.QR_CODE
+          ]
+        });
+      }
+      html5QrCode.start(
+        { facingMode: "environment" },
+        { fps: 12, qrbox: { width: 250, height: 140 } },
+        (decodedText) => {
+          document.getElementById('codigoManual').value = decodedText.trim();
+          pararCamera();
+          buscarProduto(decodedText);
+        },
+        () => {}
+      ).then(() => {
+        document.
