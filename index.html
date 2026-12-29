@@ -411,11 +411,23 @@
         <html>
           <head>
             <title>Recibo - VICE_VERSA Das Neves</title>
-            <style>
-              body { font-family: monospace; width: 72mm; margin: 0 auto; padding: 8px; color: #000; font-size: 12px; }
+           <style>
+              @page {
+                size: 80mm 110mm;
+                margin: 0;
+              }
+              body {
+                font-family: monospace;
+                width: 74mm;
+                margin: 0 auto;
+                padding: 5mm 3mm;
+                color: #000;
+                font-size: 13px;
+                line-height: 1.4;
+              }
               .centro { text-align: center; }
               .linha { border-top: 1px dashed #000; margin: 8px 0; }
-              .total { font-size: 14px; font-weight: bold; }
+              .total { font-size: 16px; font-weight: bold; }
             </style>
           </head>
           <body>
