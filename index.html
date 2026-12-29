@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>VICE_VERSA Das Neves</title>
-  <!-- Bibliotecas: Leitor de Código de Barras e Supabase -->
+  <!-- Bibliotecas: Leitor de Código de Barras, Supabase e PDF -->
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
@@ -125,6 +126,20 @@
     <!-- Resultados / Venda -->
     <div id="resultado"></div>
 
+    <!-- Área do Recibo da Última Venda -->
+    <div id="reciboArea" class="card" style="display: none;">
+      <h3 style="margin: 0 0 10px; color: #4ade80; text-align: center;">Recibo Pronto</h3>
+      <div id="reciboPreview" style="background: #f8fafc; color: #0f172a; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 0.9rem; line-height: 1.5;"></div>
+      <button class="btn-primary" style="margin-top: 12px;" onclick="imprimirRecibo()">Imprimir Recibo</button>
+      <button class="btn-success" style="margin-top: 8px;" onclick="descarregarPDF()">Descarregar PDF</button>
+    </div>
+
+    <!-- Área de Consulta de Registos / Vendas -->
+    <div class="card">
+      <button class="btn-primary" style="background-color: #6366f1;" onclick="consultarRegistos()">Consultar Registos (Vendas)</button>
+      <div id="listaRegistos" style="margin-top: 12px;"></div>
+    </div>
+
     <!-- Mensagens de Estado -->
     <div id="status">Pronto para ler códigos ou pesquisar por nome.</div>
   </div>
@@ -147,6 +162,8 @@
     let html5QrCode = null;
     let processandoLeitura = false;
     let ultimosProdutos = [];
+    let ultimaVenda = null;
+    let registosCarregados = [];
 
     function setStatus(msg, tipo = '') {
       const el = document.getElementById('status');
@@ -346,11 +363,184 @@
         }
 
         setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT)`, 'ok');
+
+        // Mostra o recibo logo após registar a venda
+        mostrarRecibo({
+          nome: nome,
+          codigo: codigo,
+          qtd: qtd,
+          precoUnit: precoUnit,
+          total: total,
+          metodo: 'Numerário',
+          dataHora: new Date().toLocaleString('pt-PT')
+        });
+
         document.getElementById('resultado').innerHTML = '';
         document.getElementById('codigoManual').value = '';
       } catch (err) {
         setStatus('Erro ao gravar: ' + err.message, 'erro');
       }
+    }
+
+    // === 5. RECIBO, IMPRESSÃO E PDF ===
+    function mostrarRecibo(dados) {
+      ultimaVenda = dados;
+      const preview = document.getElementById('reciboPreview');
+      preview.innerHTML = `
+        <div style="text-align:center; font-weight:bold; font-size:1rem;">VICE_VERSA Das Neves</div>
+        <div style="text-align:center; border-bottom:1px dashed #64748b; padding-bottom:6px; margin-bottom:8px;">
+          Recibo de Venda<br>${dados.dataHora}
+        </div>
+        <div><strong>Produto:</strong> ${dados.nome}</div>
+        <div><strong>Código:</strong> ${dados.codigo || '-'}</div>
+        <div><strong>Pagamento:</strong> ${dados.metodo || 'Numerário'}</div>
+        <div><strong>Qtd:</strong> ${dados.qtd} x ${dados.precoUnit.toFixed(2)} MT</div>
+        <div style="border-top:1px dashed #64748b; margin-top:8px; padding-top:6px; font-size:1.05rem;">
+          <strong>TOTAL: ${dados.total.toFixed(2)} MT</strong>
+        </div>
+        <div style="text-align:center; margin-top:8px; font-size:0.8rem;">Obrigado pela preferência!</div>
+      `;
+      document.getElementById('reciboArea').style.display = 'block';
+    }
+
+    function imprimirRecibo() {
+      if (!ultimaVenda) return;
+      const v = ultimaVenda;
+      const janela = window.open('', '', 'width=320,height=480');
+      janela.document.write(`
+        <html>
+          <head>
+            <title>Recibo - VICE_VERSA Das Neves</title>
+            <style>
+              body { font-family: monospace; width: 72mm; margin: 0 auto; padding: 8px; color: #000; font-size: 12px; }
+              .centro { text-align: center; }
+              .linha { border-top: 1px dashed #000; margin: 8px 0; }
+              .total { font-size: 14px; font-weight: bold; }
+            </style>
+          </head>
+          <body>
+            <div class="centro"><strong>VICE_VERSA Das Neves</strong><br>Recibo de Venda<br>${v.dataHora}</div>
+            <div class="linha"></div>
+            <div><strong>Produto:</strong> ${v.nome}</div>
+            <div><strong>Código:</strong> ${v.codigo || '-'}</div>
+            <div><strong>Pagamento:</strong> ${v.metodo || 'Numerário'}</div>
+            <div><strong>Qtd:</strong> ${v.qtd} x ${v.precoUnit.toFixed(2)} MT</div>
+            <div class="linha"></div>
+            <div class="total">TOTAL: ${v.total.toFixed(2)} MT</div>
+            <div class="linha"></div>
+            <div class="centro">Obrigado pela preferência!</div>
+          </body>
+        </html>
+      `);
+      janela.document.close();
+      janela.focus();
+      setTimeout(() => { janela.print(); janela.close(); }, 300);
+    }
+
+    function descarregarPDF() {
+      if (!ultimaVenda) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        setStatus('Erro: biblioteca PDF ainda não carregou.', 'erro');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const v = ultimaVenda;
+      const doc = new jsPDF({ unit: 'mm', format: [80, 120] });
+
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(12);
+      doc.text('VICE_VERSA Das Neves', 40, 12, { align: 'center' });
+
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(9);
+      doc.text('Recibo de Venda', 40, 18, { align: 'center' });
+      doc.text(v.dataHora, 40, 23, { align: 'center' });
+      doc.text('----------------------------------', 6, 28);
+
+      doc.text('Produto:   ' + String(v.nome).slice(0, 22), 6, 35);
+      doc.text('Codigo:    ' + (v.codigo || '-'), 6, 42);
+      doc.text('Pagamento: ' + (v.metodo || 'Numerario'), 6, 49);
+      doc.text(`Qtd:       ${v.qtd} x ${v.precoUnit.toFixed(2)} MT`, 6, 56);
+      doc.text('----------------------------------', 6, 63);
+
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(11);
+      doc.text(`TOTAL: ${v.total.toFixed(2)} MT`, 6, 71);
+
+      doc.setFont('courier', 'normal');
+      doc.setFontSize(9);
+      doc.text('----------------------------------', 6, 78);
+      doc.text('Obrigado pela preferencia!', 40, 86, { align: 'center' });
+
+      doc.save('recibo_' + Date.now() + '.pdf');
+    }
+
+    // === 6. CONSULTAR REGISTOS (HISTÓRICO DE VENDAS) ===
+    async function consultarRegistos() {
+      const area = document.getElementById('listaRegistos');
+      area.innerHTML = '<p style="text-align:center; color:#cbd5e1;">A carregar registos...</p>';
+      try {
+        const { data, error } = await supabaseClient
+          .from('vendas')
+          .select('*')
+          .order('id', { ascending: false })
+          .limit(20);
+
+        if (error) {
+          area.innerHTML = '<p style="color:#fca5a5;">Erro ao consultar: ' + error.message + '</p>';
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          area.innerHTML = '<p style="text-align:center; color:#cbd5e1;">Ainda não há vendas registadas.</p>';
+          return;
+        }
+
+        registosCarregados = data;
+        let html = '';
+        data.forEach((v, idx) => {
+          const codigo = v.codigo_lido || v.codigo_barras || '-';
+          const qtd = Number(v.quantidade || 1);
+          const preco = Number(v.preco_unitario || 0);
+          const total = Number(v.total || qtd * preco);
+          const metodo = v.metodo_pagamento || 'Numerário';
+          const dataTxt = v.created_at ? new Date(v.created_at).toLocaleString('pt-PT') : '-';
+
+          html += `
+            <div class="produto-item">
+              <p><strong>Código: ${codigo}</strong></p>
+              <p>Qtd: ${qtd} x ${preco.toFixed(2)} MT | <strong>Total: ${total.toFixed(2)} MT</strong></p>
+              <p style="font-size:0.85rem; color:#94a3b8;">${metodo} • ${dataTxt}</p>
+              <button class="btn-primary" style="margin-top:8px; padding:8px; font-size:0.9rem;" onclick="abrirReciboAntigo(${idx})">
+                Ver / Imprimir Recibo
+              </button>
+            </div>
+          `;
+        });
+        area.innerHTML = html;
+      } catch (err) {
+        area.innerHTML = '<p style="color:#fca5a5;">Erro: ' + err.message + '</p>';
+      }
+    }
+
+    function abrirReciboAntigo(idx) {
+      const v = registosCarregados[idx];
+      if (!v) return;
+      const qtd = Number(v.quantidade || 1);
+      const precoUnit = Number(v.preco_unitario || 0);
+      const total = Number(v.total || qtd * precoUnit);
+      const codigo = String(v.codigo_lido || v.codigo_barras || '-');
+
+      mostrarRecibo({
+        nome: 'Produto (ID ' + (v.produto_id || '-') + ')',
+        codigo: codigo,
+        qtd: qtd,
+        precoUnit: precoUnit,
+        total: total,
+        metodo: v.metodo_pagamento || 'Numerário',
+        dataHora: v.created_at ? new Date(v.created_at).toLocaleString('pt-PT') : new Date().toLocaleString('pt-PT')
+      });
+      document.getElementById('reciboArea').scrollIntoView({ behavior: 'smooth' });
     }
   </script>
 </body>
