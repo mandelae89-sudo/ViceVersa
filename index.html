@@ -48,7 +48,7 @@
     .btn-primary { background-color: #0ea5e9; color: #fff; }
     .btn-danger { background-color: #ef4444; color: #fff; margin-top: 8px; }
     .btn-success { background-color: #22c55e; color: #fff; margin-top: 10px; }
-    input[type="text"], input[type="number"], select {
+    input[type="text"], input[type="number"] {
       width: 100%;
       padding: 12px;
       border-radius: 8px;
@@ -56,10 +56,10 @@
       background: #0f172a;
       color: #f8fafc;
       font-size: 1rem;
-      margin-top: 6px;
+      margin-top: 8px;
       margin-bottom: 12px;
     }
-    label { font-size: 0.88rem; color: #cbd5e1; display: block; }
+    label { font-size: 0.9rem; color: #cbd5e1; }
     #reader {
       width: 100%;
       border-radius: 8px;
@@ -69,14 +69,16 @@
     }
     #status {
       text-align: center;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
       color: #cbd5e1;
-      padding: 10px;
+      padding: 12px;
       border-radius: 8px;
       background: #1e293b;
       margin-top: 8px;
       word-wrap: break-word;
     }
+    .status-erro { color: #fca5a5 !important; border: 1px solid #ef4444; }
+    .status-ok { color: #86efac !important; border: 1px solid #22c55e; }
     .produto-item {
       background: #0f172a;
       border: 1px solid #334155;
@@ -84,22 +86,21 @@
       padding: 12px;
       margin-top: 10px;
     }
-    .produto-item h3 { margin: 0 0 6px; color: #38bdf8; font-size: 1.05rem; }
-    .produto-item p { margin: 3px 0; font-size: 0.92rem; color: #e2e8f0; }
+    .produto-item h3 { margin: 0 0 8px; color: #38bdf8; font-size: 1.05rem; }
+    .produto-item p { margin: 4px 0; font-size: 0.94rem; color: #e2e8f0; }
     .stock-badge {
       display: inline-block;
       padding: 2px 8px;
       border-radius: 6px;
-      font-size: 0.8rem;
       font-weight: 600;
-      background: #334155;
-      color: #38bdf8;
+      background: #1e3a8a;
+      color: #93c5fd;
     }
     .total-box {
       font-size: 1.1rem;
       font-weight: bold;
       color: #4ade80;
-      margin: 8px 0 12px;
+      margin: 8px 0;
     }
   </style>
 </head>
@@ -117,7 +118,7 @@
     <!-- Área de Pesquisa Manual -->
     <div class="card">
       <label for="codigoManual">Ou digita o nome / bipa o código de barras:</label>
-      <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" />
+      <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" autocomplete="off" />
       <button class="btn-primary" onclick="pesquisarInput()">Procurar Produto</button>
     </div>
 
@@ -129,46 +130,72 @@
   </div>
 
   <script>
-    // Aviso de erro de segurança para diagnóstico fácil
-    window.onerror = function(msg, url, line) {
-      const statusEl = document.getElementById('status');
-      if (statusEl) statusEl.innerText = 'ERRO (Linha ' + line + '): ' + msg;
+    // Captura erros inesperados e mostra no ecrã
+    window.onerror = function (msg, url, line) {
+      setStatus('ERRO (Linha ' + line + '): ' + msg, 'erro');
     };
 
-    // === 1. CONFIGURAÇÃO DO SUPABASE (Já preenchido!) ===
+    // === 1. CONFIGURAÇÃO DO SUPABASE ===
     const SUPABASE_URL = 'https://ffdzqqbpbhuxnygmsjbx.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_4804B4uMtpQraQrMbmTLLA_g3iWifav';
 
     let supabaseClient = null;
-    if (window.supabase && window.supabase.createClient) {
+    if (window.supabase && SUPABASE_URL.startsWith('http')) {
       supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     }
 
     let html5QrCode = null;
+    let processandoLeitura = false;
+    let ultimosProdutos = [];
 
-    function setStatus(msg) {
-      document.getElementById('status').innerText = msg;
+    function setStatus(msg, tipo = '') {
+      const el = document.getElementById('status');
+      el.innerText = msg;
+      el.className = '';
+      if (tipo === 'erro') el.classList.add('status-erro');
+      if (tipo === 'ok') el.classList.add('status-ok');
     }
 
-    // === 2. CÂMARA / SCANNER ===
+    function obterPreco(p) {
+      const val = p.preco_venda ?? p.preco ?? p.preco_unitario ?? 0;
+      return Number(val) || 0;
+    }
+
+    function obterStock(p) {
+      const val = p.stock ?? p.stock_atual ?? p.estoque ?? p.quantidade ?? '-';
+      return val;
+    }
+
+    // === 2. CÂMARA / SCANNER COM PESQUISA AUTOMÁTICA ===
     function iniciarCamera() {
       try {
         if (typeof Html5Qrcode === 'undefined') {
-          setStatus('Erro: o leitor de câmara ainda não carregou. Verifica a internet e recarrega a página.');
+          setStatus('Erro: biblioteca da câmara não carregou. Verifica a internet e recarrega.', 'erro');
           return;
         }
+
+        processandoLeitura = false;
         setStatus('A abrir câmara...');
+
         if (!html5QrCode) {
-          html5QrCode = new Html5Qrcode("reader");
+          html5QrCode = new Html5Qrcode('reader');
         }
+
         html5QrCode.start(
-          { facingMode: "environment" },
+          { facingMode: 'environment' },
           { fps: 10, qrbox: { width: 250, height: 150 } },
           (decodedText) => {
-            const codigoLimpo = decodedText.trim();
+            if (processandoLeitura) return;
+            processandoLeitura = true;
+
+            const codigoLimpo = String(decodedText || '').trim();
             document.getElementById('codigoManual').value = codigoLimpo;
-            pararCamera();
-            buscarProduto(codigoLimpo);
+            setStatus('Código lido: ' + codigoLimpo + ' — a pesquisar automaticamente...');
+
+            // Para a câmara e dispara a pesquisa automaticamente
+            pararCamera(true).finally(() => {
+              buscarProduto(codigoLimpo);
+            });
           },
           () => {}
         ).then(() => {
@@ -176,30 +203,31 @@
           document.getElementById('btnFecharCam').style.display = 'block';
           setStatus('Aponta a câmara para o código de barras.');
         }).catch((err) => {
-          setStatus('Erro ao abrir câmara: ' + err);
+          setStatus('Erro ao abrir câmara: ' + err, 'erro');
         });
       } catch (e) {
-        setStatus('Erro inesperado na câmara: ' + e.message);
+        setStatus('Erro inesperado na câmara: ' + e.message, 'erro');
       }
     }
 
-    function pararCamera() {
-      if (html5QrCode) {
-        html5QrCode.stop().then(() => {
-          document.getElementById('btnAbrirCam').style.display = 'block';
-          document.getElementById('btnFecharCam').style.display = 'none';
-          setStatus('Câmara fechada.');
-        }).catch((err) => {
-          setStatus('Erro ao fechar câmara: ' + err);
-        });
-      }
+    function pararCamera(silencioso = false) {
+      if (!html5QrCode) return Promise.resolve();
+
+      return html5QrCode.stop().then(() => {
+        document.getElementById('btnAbrirCam').style.display = 'block';
+        document.getElementById('btnFecharCam').style.display = 'none';
+        if (!silencioso) setStatus('Câmara fechada.');
+      }).catch(() => {
+        document.getElementById('btnAbrirCam').style.display = 'block';
+        document.getElementById('btnFecharCam').style.display = 'none';
+      });
     }
 
-    // === 3. PESQUISA DE PRODUTOS ===
+    // === 3. PESQUISA DE PRODUTOS (CÓDIGO OU NOME) ===
     function pesquisarInput() {
       const termo = document.getElementById('codigoManual').value.trim();
       if (!termo) {
-        setStatus('Por favor, digita um código de barras ou o nome do produto.');
+        setStatus('Digita um código de barras ou o nome do produto.', 'erro');
         return;
       }
       buscarProduto(termo);
@@ -213,52 +241,57 @@
 
     async function buscarProduto(termo) {
       if (!supabaseClient) {
-        setStatus('Erro: biblioteca Supabase não carregou. Recarrega a página.');
+        setStatus('Erro: chaves do Supabase não configuradas no código.', 'erro');
         return;
       }
-      setStatus('A procurar "' + termo + '"...');
+
+      const termoLimpo = String(termo || '').trim();
+      setStatus('A procurar "' + termoLimpo + '"...');
       const resultadoDiv = document.getElementById('resultado');
       resultadoDiv.innerHTML = '';
 
       try {
-        // Procura por codigo_barras, codigo_produto ou nome (sem diferenciar maiúsculas/minúsculas)
         const { data, error } = await supabaseClient
           .from('produtos')
           .select('*')
-          .or(`codigo_barras.eq.${termo},codigo_produto.eq.${termo},nome.ilike.%${termo}%`);
+          .or(`codigo_barras.eq.${termoLimpo},codigo_barras.ilike.%${termoLimpo}%,nome.ilike.%${termoLimpo}%`);
 
         if (error) {
-          setStatus('Erro na base de dados: ' + error.message);
+          setStatus('Erro na base de dados: ' + error.message, 'erro');
           return;
         }
 
         if (!data || data.length === 0) {
-          setStatus('Nenhum produto encontrado para "' + termo + '".');
+          setStatus('Nenhum produto encontrado para "' + termoLimpo + '".', 'erro');
           return;
         }
 
-        setStatus(data.length + ' produto(s) encontrado(s).');
+        setStatus(data.length + ' produto(s) encontrado(s).', 'ok');
         mostrarProdutos(data);
       } catch (err) {
-        setStatus('Erro ao pesquisar: ' + err.message);
+        setStatus('Erro ao pesquisar: ' + err.message, 'erro');
       }
     }
-
-   let ultimosProdutos = [];
 
     function mostrarProdutos(lista) {
       ultimosProdutos = lista;
       const resultadoDiv = document.getElementById('resultado');
       let html = '<div class="card">';
+
       lista.forEach((p, idx) => {
-        const preco = Number(p.preco || 0);
+        const preco = obterPreco(p);
+        const stock = obterStock(p);
+        const nomeExibir = String(p.nome || 'Sem nome');
+        const codigoExibir = String(p.codigo_barras || '-');
+
         html += `
           <div class="produto-item">
-            <h3>${p.nome || 'Sem nome'}</h3>
-            <p><strong>Código:</strong> ${p.codigo_barras || '-'}</p>
-            <p><strong>Preço:</strong> ${preco.toFixed(2)} MT</p>
+            <h3>${nomeExibir}</h3>
+            <p><strong>Código:</strong> ${codigoExibir}</p>
+            <p><strong>Stock atual:</strong> <span class="stock-badge">${stock}</span></p>
+            <p><strong>Preço unitário:</strong> ${preco.toFixed(2)} MT</p>
             <label for="qtd_${idx}">Quantidade:</label>
-            <input type="number" id="qtd_${idx}" value="1" min="1" oninput="atualizarTotal(${idx}, ${preco})" />
+            <input type="number" id="qtd_${idx}" value="1" min="1" oninput="atualizarTotal(${idx})" />
             <div class="total-box" id="total_${idx}">Total: ${preco.toFixed(2)} MT</div>
             <button class="btn-success" onclick="registarVenda(${idx})">
               Registar Venda
@@ -266,12 +299,16 @@
           </div>
         `;
       });
+
       html += '</div>';
       resultadoDiv.innerHTML = html;
     }
 
-    function atualizarTotal(idx, preco) {
-      const qtd = parseInt(document.getElementById('qtd_' + idx).value, 10) || 1;
+    function atualizarTotal(idx) {
+      const p = ultimosProdutos[idx];
+      if (!p) return;
+      const preco = obterPreco(p);
+      const qtd = Math.max(1, parseInt(document.getElementById('qtd_' + idx).value, 10) || 1);
       const total = qtd * preco;
       document.getElementById('total_' + idx).innerText = 'Total: ' + total.toFixed(2) + ' MT';
     }
@@ -280,14 +317,13 @@
     async function registarVenda(idx) {
       const p = ultimosProdutos[idx];
       if (!p) {
-        setStatus('Erro: produto não encontrado na memória.');
+        setStatus('Erro: produto não encontrado na memória.', 'erro');
         return;
       }
 
       const nome = String(p.nome || 'Sem nome');
-      const codigo = String(p.codigo_barras || '');
-      const precoUnit = Number(p.preco || 0);
-      const qtd = parseInt(document.getElementById('qtd_' + idx).value, 10) || 1;
+      const precoUnit = obterPreco(p);
+      const qtd = Math.max(1, parseInt(document.getElementById('qtd_' + idx).value, 10) || 1);
       const total = qtd * precoUnit;
 
       setStatus('A registar venda...');
@@ -296,29 +332,21 @@
           .from('vendas')
           .insert([{
             produto_nome: nome,
-            codigo_barras: codigo,
             quantidade: qtd,
             preco_unitario: precoUnit,
             total: total
           }]);
 
         if (error) {
-          setStatus('Erro ao registar venda: ' + error.message);
+          setStatus('Erro ao registar venda: ' + error.message, 'erro');
           return;
         }
 
-        setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT)`);
+        setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT)`, 'ok');
         document.getElementById('resultado').innerHTML = '';
         document.getElementById('codigoManual').value = '';
       } catch (err) {
-        setStatus('Erro ao gravar: ' + err.message);
-      }
-    }
-        setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT - ${metodo})`);
-        document.getElementById('resultado').innerHTML = '';
-        document.getElementById('codigoManual').value = '';
-      } catch (err) {
-        setStatus('Erro ao gravar: ' + err.message);
+        setStatus('Erro ao gravar: ' + err.message, 'erro');
       }
     }
   </script>
