@@ -244,37 +244,23 @@
       }
     }
 
+   let ultimosProdutos = [];
+
     function mostrarProdutos(lista) {
+      ultimosProdutos = lista;
       const resultadoDiv = document.getElementById('resultado');
       let html = '<div class="card">';
       lista.forEach((p, idx) => {
-        const preco = Number(p.preco_venda || 0);
-        const stock = p.stock_atual !== null && p.stock_atual !== undefined ? p.stock_atual : '-';
-        const codigo = String(p.codigo_barras || p.codigo_produto || '');
-        const nomeSeguro = String(p.nome || 'Sem nome').replace(/'/g, "\\'");
-        const codSeguro = codigo.replace(/'/g, "\\'");
+        const preco = Number(p.preco || 0);
         html += `
           <div class="produto-item">
             <h3>${p.nome || 'Sem nome'}</h3>
-            <p><strong>Código:</strong> ${codigo || '-'} | <span class="stock-badge">Stock: ${stock}</span></p>
+            <p><strong>Código:</strong> ${p.codigo_barras || '-'}</p>
             <p><strong>Preço:</strong> ${preco.toFixed(2)} MT</p>
-
             <label for="qtd_${idx}">Quantidade:</label>
             <input type="number" id="qtd_${idx}" value="1" min="1" oninput="atualizarTotal(${idx}, ${preco})" />
-
-            <label for="metodo_${idx}">Método de pagamento:</label>
-            <select id="metodo_${idx}">
-              <option value="Numerário">Numerário</option>
-              <option value="M-Pesa">M-Pesa</option>
-              <option value="E-Mola">E-Mola</option>
-              <option value="Transferência">Transferência</option>
-            </select>
-
-            <label for="cliente_${idx}">Cliente (opcional):</label>
-            <input type="text" id="cliente_${idx}" placeholder="Nome do cliente" />
-
             <div class="total-box" id="total_${idx}">Total: ${preco.toFixed(2)} MT</div>
-            <button class="btn-success" onclick="registarVenda(${p.id}, '${nomeSeguro}', '${codSeguro}', ${preco}, ${idx})">
+            <button class="btn-success" onclick="registarVenda(${idx})">
               Registar Venda
             </button>
           </div>
@@ -291,10 +277,17 @@
     }
 
     // === 4. REGISTAR VENDA NO SUPABASE ===
-    async function registarVenda(produtoId, nome, codigo, precoUnit, idx) {
+    async function registarVenda(idx) {
+      const p = ultimosProdutos[idx];
+      if (!p) {
+        setStatus('Erro: produto não encontrado na memória.');
+        return;
+      }
+
+      const nome = String(p.nome || 'Sem nome');
+      const codigo = String(p.codigo_barras || '');
+      const precoUnit = Number(p.preco || 0);
       const qtd = parseInt(document.getElementById('qtd_' + idx).value, 10) || 1;
-      const metodo = document.getElementById('metodo_' + idx).value;
-      const clienteVal = document.getElementById('cliente_' + idx).value.trim();
       const total = qtd * precoUnit;
 
       setStatus('A registar venda...');
@@ -302,13 +295,11 @@
         const { error } = await supabaseClient
           .from('vendas')
           .insert([{
-            produto_id: produtoId,
-            codigo_lido: codigo,
+            produto_nome: nome,
+            codigo_barras: codigo,
             quantidade: qtd,
             preco_unitario: precoUnit,
-            total: total,
-            cliente: clienteVal || null,
-            metodo_pagamento: metodo
+            total: total
           }]);
 
         if (error) {
@@ -316,6 +307,13 @@
           return;
         }
 
+        setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT)`);
+        document.getElementById('resultado').innerHTML = '';
+        document.getElementById('codigoManual').value = '';
+      } catch (err) {
+        setStatus('Erro ao gravar: ' + err.message);
+      }
+    }
         setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT - ${metodo})`);
         document.getElementById('resultado').innerHTML = '';
         document.getElementById('codigoManual').value = '';
