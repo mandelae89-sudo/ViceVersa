@@ -3,106 +3,154 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VICE_VERSA Das Neves - Vendas & Scan</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <title>VICE_VERSA Das Neves</title>
+  <!-- Bibliotecas: Leitor de Código de Barras e Supabase -->
   <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; min-height: 100vh; }
-    .container { max-width: 480px; margin: 0 auto; }
-    h1 { font-size: 1.4rem; text-align: center; margin-bottom: 16px; color: #38bdf8; }
-    #reader { width: 100%; border-radius: 12px; overflow: hidden; background: #1e293b; }
-    .card { background: #1e293b; padding: 16px; border-radius: 12px; margin-top: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: 10px; transition: opacity 0.2s; }
-    button:active { opacity: 0.8; }
-    .btn-primary { background: #0ea5e9; color: white; }
-    .btn-success { background: #22c55e; color: white; }
-    .btn-danger { background: #ef4444; color: white; }
-    label { font-size: 0.9rem; color: #cbd5e1; display: block; margin-top: 4px; }
-    input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; margin-top: 6px; font-size: 1rem; }
-    input:focus { outline: none; border-color: #38bdf8; }
-    .status { font-size: 0.9rem; margin-top: 14px; text-align: center; color: #cbd5e1; padding: 10px; background: #1e293b; border-radius: 8px; word-wrap: break-word; }
-    .produto-info h3 { margin: 0 0 10px 0; color: #38bdf8; font-size: 1.25rem; }
-    .produto-info p { margin: 6px 0; font-size: 0.95rem; }
-    .total-box { margin-top: 10px; font-size: 1.1rem; font-weight: bold; color: #4ade80; text-align: right; }
-    .lista-resultados { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
-    .item-resultado {
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: #0f172a;
+      color: #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container { width: 100%; max-width: 480px; }
+    h1 {
+      text-align: center;
+      font-size: 1.5rem;
+      color: #38bdf8;
+      margin: 8px 0 18px;
+      letter-spacing: 0.5px;
+    }
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+    button {
       width: 100%;
-      text-align: left;
-      padding: 10px 12px;
-      margin-top: 0;
+      padding: 13px;
+      border: none;
       border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:active { opacity: 0.85; }
+    .btn-primary { background-color: #0ea5e9; color: #fff; }
+    .btn-danger { background-color: #ef4444; color: #fff; margin-top: 8px; }
+    .btn-success { background-color: #22c55e; color: #fff; margin-top: 10px; }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
       background: #0f172a;
       color: #f8fafc;
-      border: 1px solid #38bdf8;
-      font-weight: normal;
-      font-size: 0.95rem;
+      font-size: 1rem;
+      margin-top: 6px;
+      margin-bottom: 12px;
     }
-    .item-resultado strong { color: #38bdf8; display: block; margin-bottom: 2px; }
-    .item-resultado span { font-size: 0.85rem; color: #cbd5e1; }
+    label { font-size: 0.88rem; color: #cbd5e1; display: block; }
+    #reader {
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 10px;
+      background: #000;
+    }
+    #status {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #cbd5e1;
+      padding: 10px;
+      border-radius: 8px;
+      background: #1e293b;
+      margin-top: 8px;
+      word-wrap: break-word;
+    }
+    .produto-item {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .produto-item h3 { margin: 0 0 6px; color: #38bdf8; font-size: 1.05rem; }
+    .produto-item p { margin: 3px 0; font-size: 0.92rem; color: #e2e8f0; }
+    .stock-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #334155;
+      color: #38bdf8;
+    }
+    .total-box {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: #4ade80;
+      margin: 8px 0 12px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>VICE_VERSA Das Neves</h1>
 
-    <div id="reader"></div>
-    <button class="btn-primary" id="btnAbrirCam" onclick="iniciarCamera()">Abrir Câmara / Scan</button>
-    <button class="btn-danger" id="btnFecharCam" onclick="pararCamera()" style="display:none;">Fechar Câmara</button>
+    <!-- Área da Câmara -->
+    <div class="card">
+      <button id="btnAbrirCam" class="btn-primary" onclick="iniciarCamera()">Abrir Câmara / Scan</button>
+      <button id="btnFecharCam" class="btn-danger" style="display: none;" onclick="pararCamera()">Fechar Câmara</button>
+      <div id="reader"></div>
+    </div>
 
+    <!-- Área de Pesquisa Manual -->
     <div class="card">
       <label for="codigoManual">Ou digita o nome / bipa o código de barras:</label>
-      <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" autocomplete="off" />
-      <button class="btn-primary" onclick="buscarProduto(document.getElementById('codigoManual').value)">
-        Procurar Produto
-      </button>
-      <div id="listaResultados" class="lista-resultados"></div>
+      <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" />
+      <button class="btn-primary" onclick="pesquisarInput()">Procurar Produto</button>
     </div>
 
-    <div class="card produto-info" id="resultado" style="display:none;">
-      <h3 id="prodNome"></h3>
-      <p><strong>Categoria:</strong> <span id="prodCategoria"></span></p>
-      <p><strong>Código:</strong> <span id="prodCodigo"></span></p>
-      <p><strong>Preço:</strong> <span id="prodPreco"></span> MT</p>
-      <p><strong>Stock atual:</strong> <span id="prodStock"></span></p>
+    <!-- Resultados / Venda -->
+    <div id="resultado"></div>
 
-      <label for="qtdVenda" style="margin-top:12px;">Quantidade:</label>
-      <input type="number" id="qtdVenda" value="1" min="1" oninput="atualizarTotal()" />
-      <div class="total-box">Total: <span id="totalVenda">0</span> MT</div>
-
-      <button class="btn-success" onclick="registarVenda()">Registar Venda</button>
-    </div>
-
-    <div class="status" id="status">Pronto para ler códigos ou pesquisar por nome.</div>
+    <!-- Mensagens de Estado -->
+    <div id="status">Pronto para ler códigos ou pesquisar por nome.</div>
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://ffdzqqbpbhuxnygmsjbx.supabase.co';
-    const SUPABASE_ANON_KEY = 'sb_publishable_4804B4uMtpQraQrMbmTLLA_g3iWifav';
-    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // Aviso de erro de segurança para diagnóstico fácil
+    window.onerror = function(msg, url, line) {
+      const statusEl = document.getElementById('status');
+      if (statusEl) statusEl.innerText = 'ERRO (Linha ' + line + '): ' + msg;
+    };
 
-    let produtoAtual = null;
+    // === 1. CONFIGURAÇÃO DO SUPABASE (Já preenchido!) ===
+    const SUPABASE_URL = 'https://ffdzqqbpbhuxnygmsjbx.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_4804B4uMtpQraQrMbmTLLA_g3iWifav';
+
+    let supabaseClient = null;
+    if (window.supabase && window.supabase.createClient) {
+      supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+
     let html5QrCode = null;
 
     function setStatus(msg) {
-      document.getElementById('status').textContent = msg;
+      document.getElementById('status').innerText = msg;
     }
 
-    // Permite carregar em Enter no campo de pesquisa
-    document.getElementById('codigoManual').addEventListener('keydown', function (e) {
-      if (e.key === 'Enter') {
-        buscarProduto(this.value);
-      }
-    });
-
-    function atualizarTotal() {
-      if (!produtoAtual) return;
-      const qtd = parseInt(document.getElementById('qtdVenda').value) || 1;
-      const preco = Number(produtoAtual.preco_venda || 0);
-      document.getElementById('totalVenda').textContent = (preco * qtd).toLocaleString('pt-PT');
-    }
-
-    // Câmara mais compatível com Android e com aviso de erro visível no ecrã
+    // === 2. CÂMARA / SCANNER ===
     function iniciarCamera() {
       try {
         if (typeof Html5Qrcode === 'undefined') {
@@ -127,7 +175,7 @@
           document.getElementById('btnAbrirCam').style.display = 'none';
           document.getElementById('btnFecharCam').style.display = 'block';
           setStatus('Aponta a câmara para o código de barras.');
-        }).catch(err => {
+        }).catch((err) => {
           setStatus('Erro ao abrir câmara: ' + err);
         });
       } catch (e) {
@@ -141,25 +189,140 @@
           document.getElementById('btnAbrirCam').style.display = 'block';
           document.getElementById('btnFecharCam').style.display = 'none';
           setStatus('Câmara fechada.');
-        }).catch(err => {
+        }).catch((err) => {
           setStatus('Erro ao fechar câmara: ' + err);
         });
       }
     }
 
-    function mostrarProduto(p) {
-      produtoAtual = p;
-      document.getElementById('prodNome').textContent = produtoAtual.nome || '-';
-      document.getElementById('prodCategoria').textContent = produtoAtual.categoria || '-';
-      document.getElementById('prodCodigo').textContent = produtoAtual.codigo_barras || produtoAtual.codigo_produto || 'Sem código';
-      document.getElementById('prodPreco').textContent = Number(produtoAtual.preco_venda || 0).toLocaleString('pt-PT');
-      document.getElementById('prodStock').textContent = produtoAtual.stock_atual ?? 0;
-      document.getElementById('qtdVenda').value = 1;
-      atualizarTotal();
-
-      document.getElementById('resultado').style.display = 'block';
+    // === 3. PESQUISA DE PRODUTOS ===
+    function pesquisarInput() {
+      const termo = document.getElementById('codigoManual').value.trim();
+      if (!termo) {
+        setStatus('Por favor, digita um código de barras ou o nome do produto.');
+        return;
+      }
+      buscarProduto(termo);
     }
 
+    document.getElementById('codigoManual').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') {
+        pesquisarInput();
+      }
+    });
+
     async function buscarProduto(termo) {
-      termo = (termo || '').toString().trim();
-      const listaEl = document.
+      if (!supabaseClient) {
+        setStatus('Erro: biblioteca Supabase não carregou. Recarrega a página.');
+        return;
+      }
+      setStatus('A procurar "' + termo + '"...');
+      const resultadoDiv = document.getElementById('resultado');
+      resultadoDiv.innerHTML = '';
+
+      try {
+        // Procura por codigo_barras, codigo_produto ou nome (sem diferenciar maiúsculas/minúsculas)
+        const { data, error } = await supabaseClient
+          .from('produtos')
+          .select('*')
+          .or(`codigo_barras.eq.${termo},codigo_produto.eq.${termo},nome.ilike.%${termo}%`);
+
+        if (error) {
+          setStatus('Erro na base de dados: ' + error.message);
+          return;
+        }
+
+        if (!data || data.length === 0) {
+          setStatus('Nenhum produto encontrado para "' + termo + '".');
+          return;
+        }
+
+        setStatus(data.length + ' produto(s) encontrado(s).');
+        mostrarProdutos(data);
+      } catch (err) {
+        setStatus('Erro ao pesquisar: ' + err.message);
+      }
+    }
+
+    function mostrarProdutos(lista) {
+      const resultadoDiv = document.getElementById('resultado');
+      let html = '<div class="card">';
+      lista.forEach((p, idx) => {
+        const preco = Number(p.preco_venda || 0);
+        const stock = p.stock_atual !== null && p.stock_atual !== undefined ? p.stock_atual : '-';
+        const codigo = String(p.codigo_barras || p.codigo_produto || '');
+        const nomeSeguro = String(p.nome || 'Sem nome').replace(/'/g, "\\'");
+        const codSeguro = codigo.replace(/'/g, "\\'");
+        html += `
+          <div class="produto-item">
+            <h3>${p.nome || 'Sem nome'}</h3>
+            <p><strong>Código:</strong> ${codigo || '-'} | <span class="stock-badge">Stock: ${stock}</span></p>
+            <p><strong>Preço:</strong> ${preco.toFixed(2)} MT</p>
+
+            <label for="qtd_${idx}">Quantidade:</label>
+            <input type="number" id="qtd_${idx}" value="1" min="1" oninput="atualizarTotal(${idx}, ${preco})" />
+
+            <label for="metodo_${idx}">Método de pagamento:</label>
+            <select id="metodo_${idx}">
+              <option value="Numerário">Numerário</option>
+              <option value="M-Pesa">M-Pesa</option>
+              <option value="E-Mola">E-Mola</option>
+              <option value="Transferência">Transferência</option>
+            </select>
+
+            <label for="cliente_${idx}">Cliente (opcional):</label>
+            <input type="text" id="cliente_${idx}" placeholder="Nome do cliente" />
+
+            <div class="total-box" id="total_${idx}">Total: ${preco.toFixed(2)} MT</div>
+            <button class="btn-success" onclick="registarVenda(${p.id}, '${nomeSeguro}', '${codSeguro}', ${preco}, ${idx})">
+              Registar Venda
+            </button>
+          </div>
+        `;
+      });
+      html += '</div>';
+      resultadoDiv.innerHTML = html;
+    }
+
+    function atualizarTotal(idx, preco) {
+      const qtd = parseInt(document.getElementById('qtd_' + idx).value, 10) || 1;
+      const total = qtd * preco;
+      document.getElementById('total_' + idx).innerText = 'Total: ' + total.toFixed(2) + ' MT';
+    }
+
+    // === 4. REGISTAR VENDA NO SUPABASE ===
+    async function registarVenda(produtoId, nome, codigo, precoUnit, idx) {
+      const qtd = parseInt(document.getElementById('qtd_' + idx).value, 10) || 1;
+      const metodo = document.getElementById('metodo_' + idx).value;
+      const clienteVal = document.getElementById('cliente_' + idx).value.trim();
+      const total = qtd * precoUnit;
+
+      setStatus('A registar venda...');
+      try {
+        const { error } = await supabaseClient
+          .from('vendas')
+          .insert([{
+            produto_id: produtoId,
+            codigo_lido: codigo,
+            quantidade: qtd,
+            preco_unitario: precoUnit,
+            total: total,
+            cliente: clienteVal || null,
+            metodo_pagamento: metodo
+          }]);
+
+        if (error) {
+          setStatus('Erro ao registar venda: ' + error.message);
+          return;
+        }
+
+        setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT - ${metodo})`);
+        document.getElementById('resultado').innerHTML = '';
+        document.getElementById('codigoManual').value = '';
+      } catch (err) {
+        setStatus('Erro ao gravar: ' + err.message);
+      }
+    }
+  </script>
+</body>
+</html>
