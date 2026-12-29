@@ -484,14 +484,26 @@
                 size: 80mm 110mm;
                 margin: 0;
               }
-              body {
+             body {
                 font-family: monospace;
                 width: 74mm;
                 margin: 0 auto;
                 padding: 5mm 3mm;
-                color: #000;
+                background: #fff !important;
+                color: #000 !important;
                 font-size: 13px;
                 line-height: 1.4;
+                filter: grayscale(100%) contrast(150%);
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+              }
+              @media print {
+                * {
+                  color: #000 !important;
+                  background: #fff !important;
+                  box-shadow: none !important;
+                  text-shadow: none !important;
+                }
               }
               .centro { text-align: center; }
               .linha { border-top: 1px dashed #000; margin: 8px 0; }
