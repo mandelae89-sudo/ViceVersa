@@ -590,3 +590,33 @@
     </div>
   </div>
 `;
+          });
+        area.innerHTML = html;
+      } catch (err) {
+        area.innerHTML = '<p style="color:#fca5a5;">Erro: ' + err.message + '</p>';
+      }
+    }
+
+    function abrirReciboAntigo(idx) {
+      const v = registosCarregados[idx];
+      if (!v) return;
+      const qtd = Number(v.quantidade || 1);
+      const precoUnit = Number(v.preco_unitario || 0);
+      const total = Number(v.total || qtd * precoUnit);
+      const codigo = String(v.codigo_lido || v.codigo_barras || '-');
+      const metodo = v.metodo_pagamento || 'Numerário';
+      const dataHora = v.created_at ? new Date(v.created_at).toLocaleString('pt-PT') : '-';
+
+      mostrarRecibo({
+        nome: 'Produto (ID ' + (v.produto_id || '-') + ')',
+        codigo: codigo,
+        qtd: qtd,
+        precoUnit: precoUnit,
+        total: total,
+        metodo: metodo,
+        dataHora: dataHora
+      });
+    }
+  </script>
+</body>
+</html>
