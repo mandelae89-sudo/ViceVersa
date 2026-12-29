@@ -322,6 +322,7 @@
       }
 
       const nome = String(p.nome || 'Sem nome');
+      const codigo = String(p.codigo_barras || '').trim();
       const precoUnit = obterPreco(p);
       const qtd = Math.max(1, parseInt(document.getElementById('qtd_' + idx).value, 10) || 1);
       const total = qtd * precoUnit;
@@ -331,10 +332,12 @@
         const { error } = await supabaseClient
           .from('vendas')
           .insert([{
-            produto_nome: nome,
+            produto_id: p.id,
+            codigo_lido: codigo,
             quantidade: qtd,
             preco_unitario: precoUnit,
-            total: total
+            total: total,
+            metodo_pagamento: 'Numerário'
           }]);
 
         if (error) {
