@@ -156,6 +156,20 @@
 <body>
   <div class="container">
     <h1>VICE_VERSA Das Neves</h1>
+    <h1>VICE_VERSA Das Neves</h1>
+
+    <!-- Resumo de Vendas do Dia -->
+    <div class="card" style="text-align: center; border: 1px solid rgba(74, 222, 128, 0.35);">
+      <div style="font-size: 0.9rem; color: #cbd5e1;">Total de Vendas de Hoje</div>
+      <div id="totalDia" style="font-size: 1.7rem; font-weight: bold; color: #4ade80; margin: 4px 0;">
+        0.00 MT
+      </div>
+      <div id="qtdVendasDia" style="font-size: 0.85rem; color: #94a3b8;">
+        0 venda(s) registada(s) hoje
+      </div>
+    </div>
+
+    <div class="grid-pc">
     <div class="grid-pc">
   <div>
 
@@ -431,6 +445,7 @@
 
         document.getElementById('resultado').innerHTML = '';
         document.getElementById('codigoManual').value = '';
+        atualizarTotalHoje();
       } catch (err) {
         setStatus('Erro ao gravar: ' + err.message, 'erro');
       }
@@ -617,6 +632,51 @@
         dataHora: dataHora
       });
     }
+    // === 7. TOTAL DE VENDAS DO DIA (HOJE) ===
+    async function atualizarTotalHoje() {
+      if (!supabaseClient) return;
+
+      const totalEl = document.getElementById('totalDia');
+      const qtdEl = document.getElementById('qtdVendasDia');
+      if (!totalEl || !qtdEl) return;
+
+      // Calcula o início do dia de hoje (00:00:00 no horário local)
+      const inicioHoje = new Date();
+      inicioHoje.setHours(0, 0, 0, 0);
+
+      try {
+        const { data, error } = await supabaseClient
+          .from('vendas')
+          .select('total, quantidade, preco_unitario, created_at')
+          .gte('created_at', inicioHoje.toISOString());
+
+        if (error) {
+          console.error('Erro ao somar vendas do dia:', error.message);
+          return;
+        }
+
+        let somaTotal = 0;
+        let numVendas = 0;
+
+        if (data && data.length > 0) {
+          numVendas = data.length;
+          data.forEach((v) => {
+            const qtd = Number(v.quantidade || 1);
+            const preco = Number(v.preco_unitario || 0);
+            const totalVenda = Number(v.total || qtd * preco);
+            somaTotal += totalVenda;
+          });
+        }
+
+        totalEl.innerText = somaTotal.toFixed(2) + ' MT';
+        qtdEl.innerText = numVendas + ' venda(s) registada(s) hoje';
+      } catch (err) {
+        console.error('Erro ao calcular total do dia:', err.message);
+      }
+    }
+
+    // Atualiza automaticamente assim que a página abre
+    window.addEventListener('load', atualizarTotalHoje);
   </script>
 </body>
 </html>
