@@ -572,16 +572,37 @@
           const metodo = v.metodo_pagamento || 'Numerário';
           const dataTxt = v.created_at ? new Date(v.created_at).toLocaleString('pt-PT') : '-';
 
-          html += `
-            <div class="produto-item">
-              <p><strong>Código: ${codigo}</strong></p>
-              <p>Qtd: ${qtd} x ${preco.toFixed(2)} MT | <strong>Total: ${total.toFixed(2)} MT</strong></p>
-              <p style="font-size:0.85rem; color:#94a3b8;">${metodo} • ${dataTxt}</p>
-              <button class="btn-primary" style="margin-top:8px; padding:8px; font-size:0.9rem;" onclick="abrirReciboAntigo(${idx})">
-                Ver / Imprimir Recibo
-              </button>
-            </div>
-          `;
+          .registo-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    border-radius: 8px;
+  }
+  .registo-num {
+    font-weight: bold;
+    color: #38bdf8;
+    min-width: 28px;
+  }
+  .registo-info {
+    flex: 1;
+    font-size: 0.9rem;
+  }
+  .registo-acoes {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .registo-acoes button {
+    width: auto;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    margin: 0;
+  }
         });
         area.innerHTML = html;
       } catch (err) {
