@@ -25,10 +25,10 @@
     .container { width: 100%; max-width: 480px; }
     @media (min-width: 768px) {
       body { padding: 24px; }
-      .container { max-width: 1100px; }
+      .container { max-width: 1350px; }
       .grid-pc {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr 1fr 1.2fr;
         gap: 20px;
         align-items: start;
       }
@@ -208,28 +208,27 @@
       </div>
     </div>
 
+    <!-- === GRELHA DE 3 COLUNAS NO PC === -->
     <div class="grid-pc">
+      <!-- COLUNA 1: Câmara e Pesquisa -->
       <div>
-        <!-- Área da Câmara -->
         <div class="card">
           <button id="btnAbrirCam" class="btn-primary" onclick="iniciarCamera()">Abrir Câmara / Scan</button>
           <button id="btnFecharCam" class="btn-danger" style="display: none;" onclick="pararCamera()">Fechar Câmara</button>
           <div id="reader"></div>
         </div>
 
-        <!-- Área de Pesquisa Manual -->
         <div class="card">
           <label for="codigoManual">Ou digita o nome / bipa o código de barras:</label>
           <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" autocomplete="off" />
           <button class="btn-primary" onclick="pesquisarInput()">Procurar Produto</button>
         </div>
 
-        <!-- Resultados / Venda -->
         <div id="resultado"></div>
       </div>
 
+      <!-- COLUNA 2: Recibo da Última Venda -->
       <div>
-        <!-- Área do Recibo da Última Venda -->
         <div id="reciboArea" class="card" style="display: none;">
           <h3 style="margin: 0 0 10px; color: #4ade80; text-align: center;">Recibo Pronto</h3>
           <div id="reciboPreview" style="background: #f8fafc; color: #0f172a; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 0.9rem; line-height: 1.5;"></div>
@@ -237,15 +236,17 @@
           <button class="btn-success" style="margin-top: 8px;" onclick="descarregarPDF()">Descarregar PDF</button>
         </div>
       </div>
-    </div>
 
-    <!-- Área de Consulta de Registos / Vendas -->
-    <div class="card">
-      <button class="btn-primary" style="background-color: #6366f1;" onclick="consultarRegistos()">Consultar Registos (Vendas)</button>
-      <div id="listaRegistos" style="margin-top: 12px;"></div>
-    </div>
+      <!-- COLUNA 3: Consultar Registos (Vendas) -->
+      <div>
+        <div class="card">
+          <button class="btn-primary" style="background-color: #6366f1;" onclick="consultarRegistos()">Consultar Registos (Vendas)</button>
+          <div id="listaRegistos" style="margin-top: 12px;"></div>
+        </div>
+      </div>
+    </div> <!-- FIM DO GRID-PC -->
 
-    <!-- === SECÇÃO APENAS PARA ADMIN (Escondida para outros utilizadores) === -->
+    <!-- === SECÇÃO APENAS PARA ADMIN (Por baixo das 3 colunas) === -->
     <div id="admin-only" style="display: none;">
       <div class="card" style="border: 1px solid rgba(245, 158, 11, 0.45);">
         <button class="btn-admin" onclick="toggleGestaoProdutos()">Gerir Produtos (Admin)</button>
