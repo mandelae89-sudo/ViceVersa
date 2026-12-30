@@ -112,6 +112,7 @@
     .btn-primary { background-color: #0ea5e9; color: #fff; }
     .btn-danger { background-color: #ef4444; color: #fff; margin-top: 8px; }
     .btn-success { background-color: #22c55e; color: #fff; margin-top: 10px; }
+    .btn-admin { background-color: #f59e0b; color: #0f172a; font-weight: 700; }
     input[type="text"],
     input[type="number"],
     input[type="email"],
@@ -244,6 +245,32 @@
       <div id="listaRegistos" style="margin-top: 12px;"></div>
     </div>
 
+    <!-- === SECÇÃO APENAS PARA ADMIN (Escondida para outros utilizadores) === -->
+    <div id="admin-only" style="display: none;">
+      <div class="card" style="border: 1px solid rgba(245, 158, 11, 0.45);">
+        <button class="btn-admin" onclick="toggleGestaoProdutos()">Gerir Produtos (Admin)</button>
+
+        <div id="painel-produtos" style="display: none; margin-top: 14px; border-top: 1px solid #334155; padding-top: 14px;">
+          <h3 style="margin: 0 0 12px; color: #f59e0b; text-align: center;">Adicionar Novo Produto</h3>
+
+          <label for="prodCodigo">Código de Barras:</label>
+          <input type="text" id="prodCodigo" placeholder="Ex: 6009678261410" autocomplete="off" />
+
+          <label for="prodNome">Nome do Produto:</label>
+          <input type="text" id="prodNome" placeholder="Ex: Champô 250ml" autocomplete="off" />
+
+          <label for="prodPreco">Preço de Venda (MT):</label>
+          <input type="number" id="prodPreco" step="0.01" min="0" placeholder="Ex: 150.00" />
+
+          <label for="prodStock">Stock Inicial:</label>
+          <input type="number" id="prodStock" min="0" value="1" placeholder="Ex: 10" />
+
+          <button class="btn-success" onclick="adicionarProduto()">Guardar Produto</button>
+          <p id="msgProduto" style="text-align: center; font-size: 0.9rem; margin: 12px 0 0; color: #cbd5e1;"></p>
+        </div>
+      </div>
+    </div>
+
     <!-- Mensagens de Estado -->
     <div id="status">Pronto para ler códigos ou pesquisar por nome.</div>
   </div>
@@ -255,9 +282,10 @@
       if (el) setStatus('ERRO (Linha ' + line + '): ' + msg, 'erro');
     };
 
-    // === 1. CONFIGURAÇÃO DO SUPABASE ===
+    // === 1. CONFIGURAÇÃO DO SUPABASE E ADMIN ===
     const SUPABASE_URL = 'https://ffdzqqbpbhuxnygmsjbx.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_4804B4uMtpQraQrMbmTLLA_g3iWifav';
+    const ADMIN_EMAIL = 'mandelae89@gmail.com';
 
     let supabaseClient = null;
     if (window.supabase && SUPABASE_URL.startsWith('http')) {
@@ -270,7 +298,7 @@
     let ultimaVenda = null;
     let registosCarregados = [];
 
-    // === 1.1 AUTENTICAÇÃO (LOGIN / REGISTO / LOGOUT) ===
+    // === 1.1 AUTENTICAÇÃO (LOGIN / LOGOUT) ===
     function mostrarAuthMsg(texto, cor = '#cbd5e1') {
       const el = document.getElementById('authMsg');
       el.innerText = texto;
@@ -281,35 +309,26 @@
       document.getElementById('auth-container').style.display = 'none';
       document.getElementById('app-container').style.display = 'block';
       document.getElementById('userInfo').innerText = 'Sessão: ' + (user.email || 'Ativa');
+
+      // Mostra o botão "Gerir Produtos (Admin)" APENAS para o e-mail do administrador
+      const adminDiv = document.getElementById('admin-only');
+      if (adminDiv) {
+        if (user.email && user.email.toLowerCase() === ADMIN_EMAIL) {
+          adminDiv.style.display = 'block';
+        } else {
+          adminDiv.style.display = 'none';
+        }
+      }
+
       atualizarTotalHoje();
     }
 
     function mostrarLogin() {
       document.getElementById('auth-container').style.display = 'block';
       document.getElementById('app-container').style.display = 'none';
+      const adminDiv = document.getElementById('admin-only');
+      if (adminDiv) adminDiv.style.display = 'none';
       pararCamera(true);
-    }
-
-    async function criarConta() {
-      if (!supabaseClient) return mostrarAuthMsg('Erro: Supabase não ligado.', '#fca5a5');
-      const email = document.getElementById('authEmail').value.trim();
-      const password = document.getElementById('authPassword').value;
-
-      if (!email || password.length < 6) {
-        return mostrarAuthMsg('Preenche o e-mail e uma palavra-passe (mín. 6 caracteres).', '#fca5a5');
-      }
-
-      mostrarAuthMsg('A criar conta...');
-      const { data, error } = await supabaseClient.auth.signUp({ email, password });
-
-      if (error) {
-        mostrarAuthMsg('Erro ao criar conta: ' + error.message, '#fca5a5');
-      } else if (data.session) {
-        mostrarAuthMsg('');
-        mostrarApp(data.user);
-      } else {
-        mostrarAuthMsg('Conta criada! Se a confirmação por e-mail estiver ativa, verifica o teu e-mail.', '#86efac');
-      }
     }
 
     async function fazerLogin() {
@@ -353,6 +372,57 @@
     document.getElementById('authPassword').addEventListener('keypress', function (e) {
       if (e.key === 'Enter') fazerLogin();
     });
+
+    // === 1.2 GESTÃO DE PRODUTOS (APENAS ADMIN) ===
+    function toggleGestaoProdutos() {
+      const painel = document.getElementById('painel-produtos');
+      if (!painel) return;
+      painel.style.display = painel.style.display === 'none' ? 'block' : 'none';
+    }
+
+    async function adicionarProduto() {
+      const codigo = document.getElementById('prodCodigo').value.trim();
+      const nome = document.getElementById('prodNome').value.trim();
+      const preco = parseFloat(document.getElementById('prodPreco').value);
+      const stock = parseInt(document.getElementById('prodStock').value, 10) || 0;
+      const msg = document.getElementById('msgProduto');
+
+      if (!codigo || !nome || isNaN(preco)) {
+        msg.style.color = '#fca5a5';
+        msg.innerText = 'Preenche o código, o nome e o preço corretamente.';
+        return;
+      }
+
+      msg.style.color = '#cbd5e1';
+      msg.innerText = 'A guardar produto...';
+
+      try {
+        const { error } = await supabaseClient
+          .from('produtos')
+          .insert([{
+            codigo_barras: codigo,
+            nome: nome,
+            preco_venda: preco,
+            stock: stock
+          }]);
+
+        if (error) {
+          msg.style.color = '#fca5a5';
+          msg.innerText = 'Erro ao guardar: ' + error.message;
+        } else {
+          msg.style.color = '#4ade80';
+          msg.innerText = 'Produto adicionado com sucesso!';
+          document.getElementById('prodCodigo').value = '';
+          document.getElementById('prodNome').value = '';
+          document.getElementById('prodPreco').value = '';
+          document.getElementById('prodStock').value = '1';
+          setStatus('Novo produto adicionado: ' + nome, 'ok');
+        }
+      } catch (err) {
+        msg.style.color = '#fca5a5';
+        msg.innerText = 'Erro inesperado: ' + err.message;
+      }
+    }
 
     // === 2. UTILITÁRIOS ===
     function setStatus(msg, tipo = '') {
