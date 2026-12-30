@@ -25,10 +25,10 @@
     .container { width: 100%; max-width: 480px; }
     @media (min-width: 768px) {
       body { padding: 24px; }
-      .container { max-width: 1350px; }
+      .container { max-width: 1100px; }
       .grid-pc {
         display: grid;
-        grid-template-columns: 1fr 1fr 1.2fr;
+        grid-template-columns: 1fr 1fr;
         gap: 20px;
         align-items: start;
       }
@@ -208,9 +208,9 @@
       </div>
     </div>
 
-    <!-- === GRELHA DE 3 COLUNAS NO PC === -->
+    <!-- === LINHA 1: Câmara/Pesquisa (Esquerda) | Resultado OU Recibo (Direita) === -->
     <div class="grid-pc">
-      <!-- COLUNA 1: Câmara e Pesquisa -->
+      <!-- ESQUERDA: Câmara e Pesquisa -->
       <div>
         <div class="card">
           <button id="btnAbrirCam" class="btn-primary" onclick="iniciarCamera()">Abrir Câmara / Scan</button>
@@ -223,12 +223,12 @@
           <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" autocomplete="off" />
           <button class="btn-primary" onclick="pesquisarInput()">Procurar Produto</button>
         </div>
-
-        <div id="resultado"></div>
       </div>
 
-      <!-- COLUNA 2: Recibo da Última Venda -->
+      <!-- DIREITA: Resultado da Pesquisa (substituído pelo Recibo ao registar venda) -->
       <div>
+        <div id="resultado"></div>
+
         <div id="reciboArea" class="card" style="display: none;">
           <h3 style="margin: 0 0 10px; color: #4ade80; text-align: center;">Recibo Pronto</h3>
           <div id="reciboPreview" style="background: #f8fafc; color: #0f172a; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 0.9rem; line-height: 1.5;"></div>
@@ -236,38 +236,41 @@
           <button class="btn-success" style="margin-top: 8px;" onclick="descarregarPDF()">Descarregar PDF</button>
         </div>
       </div>
+    </div>
 
-      <!-- COLUNA 3: Consultar Registos (Vendas) -->
+    <!-- === LINHA 2: Gerir Produtos (Esquerda) | Consultar Registos (Direita) === -->
+    <div class="grid-pc">
+      <!-- ESQUERDA: Gerir Produtos (Apenas Admin) -->
+      <div id="admin-only" style="display: none;">
+        <div class="card" style="border: 1px solid rgba(245, 158, 11, 0.45);">
+          <button class="btn-admin" onclick="toggleGestaoProdutos()">Gerir Produtos (Admin)</button>
+
+          <div id="painel-produtos" style="display: none; margin-top: 14px; border-top: 1px solid #334155; padding-top: 14px;">
+            <h3 style="margin: 0 0 12px; color: #f59e0b; text-align: center;">Adicionar Novo Produto</h3>
+
+            <label for="prodCodigo">Código de Barras:</label>
+            <input type="text" id="prodCodigo" placeholder="Ex: 6009678261410" autocomplete="off" />
+
+            <label for="prodNome">Nome do Produto:</label>
+            <input type="text" id="prodNome" placeholder="Ex: Champô 250ml" autocomplete="off" />
+
+            <label for="prodPreco">Preço de Venda (MT):</label>
+            <input type="number" id="prodPreco" step="0.01" min="0" placeholder="Ex: 150.00" />
+
+            <label for="prodStock">Stock Inicial:</label>
+            <input type="number" id="prodStock" min="0" value="1" placeholder="Ex: 10" />
+
+            <button class="btn-success" onclick="adicionarProduto()">Guardar Produto</button>
+            <p id="msgProduto" style="text-align: center; font-size: 0.9rem; margin: 12px 0 0; color: #cbd5e1;"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DIREITA: Consultar Registos (Vendas) -->
       <div>
         <div class="card">
           <button class="btn-primary" style="background-color: #6366f1;" onclick="consultarRegistos()">Consultar Registos (Vendas)</button>
           <div id="listaRegistos" style="margin-top: 12px;"></div>
-        </div>
-      </div>
-    </div> <!-- FIM DO GRID-PC -->
-
-    <!-- === SECÇÃO APENAS PARA ADMIN (Por baixo das 3 colunas) === -->
-    <div id="admin-only" style="display: none;">
-      <div class="card" style="border: 1px solid rgba(245, 158, 11, 0.45);">
-        <button class="btn-admin" onclick="toggleGestaoProdutos()">Gerir Produtos (Admin)</button>
-
-        <div id="painel-produtos" style="display: none; margin-top: 14px; border-top: 1px solid #334155; padding-top: 14px;">
-          <h3 style="margin: 0 0 12px; color: #f59e0b; text-align: center;">Adicionar Novo Produto</h3>
-
-          <label for="prodCodigo">Código de Barras:</label>
-          <input type="text" id="prodCodigo" placeholder="Ex: 6009678261410" autocomplete="off" />
-
-          <label for="prodNome">Nome do Produto:</label>
-          <input type="text" id="prodNome" placeholder="Ex: Champô 250ml" autocomplete="off" />
-
-          <label for="prodPreco">Preço de Venda (MT):</label>
-          <input type="number" id="prodPreco" step="0.01" min="0" placeholder="Ex: 150.00" />
-
-          <label for="prodStock">Stock Inicial:</label>
-          <input type="number" id="prodStock" min="0" value="1" placeholder="Ex: 10" />
-
-          <button class="btn-success" onclick="adicionarProduto()">Guardar Produto</button>
-          <p id="msgProduto" style="text-align: center; font-size: 0.9rem; margin: 12px 0 0; color: #cbd5e1;"></p>
         </div>
       </div>
     </div>
@@ -311,7 +314,6 @@
       document.getElementById('app-container').style.display = 'block';
       document.getElementById('userInfo').innerText = 'Sessão: ' + (user.email || 'Ativa');
 
-      // Mostra o botão "Gerir Produtos (Admin)" APENAS para o e-mail do administrador
       const adminDiv = document.getElementById('admin-only');
       if (adminDiv) {
         if (user.email && user.email.toLowerCase() === ADMIN_EMAIL) {
@@ -369,7 +371,6 @@
       }
     }
 
-    // Permitir premir Enter para fazer login
     document.getElementById('authPassword').addEventListener('keypress', function (e) {
       if (e.key === 'Enter') fazerLogin();
     });
@@ -552,6 +553,9 @@
 
     function mostrarProdutos(lista) {
       ultimosProdutos = lista;
+      // Esconde o recibo anterior para o resultado da pesquisa ocupar o seu lugar
+      document.getElementById('reciboArea').style.display = 'none';
+
       const resultadoDiv = document.getElementById('resultado');
       let html = '<div class="card">';
 
@@ -624,6 +628,10 @@
 
         setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT)`, 'ok');
 
+        // Limpa o resultado da pesquisa e substitui imediatamente pelo Recibo
+        document.getElementById('resultado').innerHTML = '';
+        document.getElementById('codigoManual').value = '';
+
         mostrarRecibo({
           nome: nome,
           codigo: codigo,
@@ -634,8 +642,6 @@
           dataHora: new Date().toLocaleString('pt-PT')
         });
 
-        document.getElementById('resultado').innerHTML = '';
-        document.getElementById('codigoManual').value = '';
         atualizarTotalHoje();
       } catch (err) {
         setStatus('Erro ao gravar: ' + err.message, 'erro');
@@ -645,6 +651,9 @@
     // === 6. RECIBO, IMPRESSÃO E PDF ===
     function mostrarRecibo(dados) {
       ultimaVenda = dados;
+      // Garante que o resultado da pesquisa não fica visível atrás do recibo
+      document.getElementById('resultado').innerHTML = '';
+
       const preview = document.getElementById('reciboPreview');
       preview.innerHTML = `
         <div style="text-align:center; font-weight:bold; font-size:1rem;">VICE_VERSA Das Neves</div>
