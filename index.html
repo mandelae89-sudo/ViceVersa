@@ -33,42 +33,57 @@
         align-items: start;
       }
     }
+    /* Barra de utilizador no topo */
+    .user-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 14px;
+      background: #1e293b;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+    }
+    .user-bar button {
+      width: auto;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      margin: 0;
+    }
     /* Estilo dos registos guardados no Computador */
-  .registo-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    padding: 12px;
-    margin-bottom: 10px;
-    background: rgba(15, 23, 42, 0.6);
-    border: 1px solid rgba(56, 189, 248, 0.25);
-    border-radius: 8px;
-  }
-
-  .registo-num {
-    font-weight: bold;
-    color: #38bdf8;
-    min-width: 28px;
-  }
-
-  .registo-info {
-    flex: 1;
-    font-size: 0.9rem;
-  }
-
-  .registo-acoes {
-    display: flex;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
-  .registo-acoes button {
-    width: auto;
-    padding: 6px 12px;
-    font-size: 0.85rem;
-    margin: 0;
-  }
+    .registo-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+    }
+    .registo-num {
+      font-weight: bold;
+      color: #38bdf8;
+      min-width: 28px;
+    }
+    .registo-info {
+      flex: 1;
+      font-size: 0.9rem;
+    }
+    .registo-acoes {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .registo-acoes button {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      margin: 0;
+    }
     h1 {
       text-align: center;
       font-size: 1.5rem;
@@ -97,7 +112,10 @@
     .btn-primary { background-color: #0ea5e9; color: #fff; }
     .btn-danger { background-color: #ef4444; color: #fff; margin-top: 8px; }
     .btn-success { background-color: #22c55e; color: #fff; margin-top: 10px; }
-    input[type="text"], input[type="number"] {
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"] {
       width: 100%;
       padding: 12px;
       border-radius: 8px;
@@ -154,7 +172,29 @@
   </style>
 </head>
 <body>
-  <div class="container">
+
+  <!-- === 1. ECRÃ DE LOGIN (Aparece primeiro) === -->
+  <div id="auth-container" style="width: 100%; max-width: 400px; margin-top: 60px;">
+    <h1>VICE_VERSA Das Neves</h1>
+    <div class="card">
+      <h3 style="margin: 0 0 12px; color: #e2e8f0; text-align: center;">Iniciar Sessão</h3>
+      <label for="authEmail">E-mail:</label>
+      <input type="email" id="authEmail" placeholder="exemplo@email.com" autocomplete="email" />
+      <label for="authPassword">Palavra-passe:</label>
+      <input type="password" id="authPassword" placeholder="Mínimo 6 caracteres" autocomplete="current-password" />
+      <button class="btn-primary" onclick="fazerLogin()">Entrar</button>
+      <button class="btn-success" onclick="criarConta()">Criar Conta</button>
+      <p id="authMsg" style="text-align: center; font-size: 0.9rem; margin: 12px 0 0; color: #cbd5e1;"></p>
+    </div>
+  </div>
+
+  <!-- === 2. A TUA APP PRINCIPAL (Escondida até fazer Login) === -->
+  <div id="app-container" class="container" style="display: none;">
+    <div class="user-bar">
+      <span id="userInfo">Utilizador: -</span>
+      <button class="btn-danger" onclick="fazerLogout()">Sair</button>
+    </div>
+
     <h1>VICE_VERSA Das Neves</h1>
 
     <!-- Resumo de Vendas do Dia -->
@@ -169,37 +209,35 @@
     </div>
 
     <div class="grid-pc">
-    <div class="grid-pc">
-  <div>
+      <div>
+        <!-- Área da Câmara -->
+        <div class="card">
+          <button id="btnAbrirCam" class="btn-primary" onclick="iniciarCamera()">Abrir Câmara / Scan</button>
+          <button id="btnFecharCam" class="btn-danger" style="display: none;" onclick="pararCamera()">Fechar Câmara</button>
+          <div id="reader"></div>
+        </div>
 
-    <!-- Área da Câmara -->
-    <div class="card">
-      <button id="btnAbrirCam" class="btn-primary" onclick="iniciarCamera()">Abrir Câmara / Scan</button>
-      <button id="btnFecharCam" class="btn-danger" style="display: none;" onclick="pararCamera()">Fechar Câmara</button>
-      <div id="reader"></div>
-    </div>
+        <!-- Área de Pesquisa Manual -->
+        <div class="card">
+          <label for="codigoManual">Ou digita o nome / bipa o código de barras:</label>
+          <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" autocomplete="off" />
+          <button class="btn-primary" onclick="pesquisarInput()">Procurar Produto</button>
+        </div>
 
-    <!-- Área de Pesquisa Manual -->
-    <div class="card">
-      <label for="codigoManual">Ou digita o nome / bipa o código de barras:</label>
-      <input type="text" id="codigoManual" placeholder="Ex: 6009678261410 ou Shampoo" autocomplete="off" />
-      <button class="btn-primary" onclick="pesquisarInput()">Procurar Produto</button>
-    </div>
+        <!-- Resultados / Venda -->
+        <div id="resultado"></div>
+      </div>
 
-    <!-- Resultados / Venda -->
-    <div id="resultado"></div>
+      <div>
+        <!-- Área do Recibo da Última Venda -->
+        <div id="reciboArea" class="card" style="display: none;">
+          <h3 style="margin: 0 0 10px; color: #4ade80; text-align: center;">Recibo Pronto</h3>
+          <div id="reciboPreview" style="background: #f8fafc; color: #0f172a; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 0.9rem; line-height: 1.5;"></div>
+          <button class="btn-primary" style="margin-top: 12px;" onclick="imprimirRecibo()">Imprimir Recibo</button>
+          <button class="btn-success" style="margin-top: 8px;" onclick="descarregarPDF()">Descarregar PDF</button>
+        </div>
+      </div>
     </div>
-  <div>
-
-    <!-- Área do Recibo da Última Venda -->
-    <div id="reciboArea" class="card" style="display: none;">
-      <h3 style="margin: 0 0 10px; color: #4ade80; text-align: center;">Recibo Pronto</h3>
-      <div id="reciboPreview" style="background: #f8fafc; color: #0f172a; padding: 14px; border-radius: 8px; font-family: monospace; font-size: 0.9rem; line-height: 1.5;"></div>
-      <button class="btn-primary" style="margin-top: 12px;" onclick="imprimirRecibo()">Imprimir Recibo</button>
-      <button class="btn-success" style="margin-top: 8px;" onclick="descarregarPDF()">Descarregar PDF</button>
-    </div>
-    </div>
-</div>
 
     <!-- Área de Consulta de Registos / Vendas -->
     <div class="card">
@@ -214,7 +252,8 @@
   <script>
     // Captura erros inesperados e mostra no ecrã
     window.onerror = function (msg, url, line) {
-      setStatus('ERRO (Linha ' + line + '): ' + msg, 'erro');
+      const el = document.getElementById('status');
+      if (el) setStatus('ERRO (Linha ' + line + '): ' + msg, 'erro');
     };
 
     // === 1. CONFIGURAÇÃO DO SUPABASE ===
@@ -232,6 +271,91 @@
     let ultimaVenda = null;
     let registosCarregados = [];
 
+    // === 1.1 AUTENTICAÇÃO (LOGIN / REGISTO / LOGOUT) ===
+    function mostrarAuthMsg(texto, cor = '#cbd5e1') {
+      const el = document.getElementById('authMsg');
+      el.innerText = texto;
+      el.style.color = cor;
+    }
+
+    function mostrarApp(user) {
+      document.getElementById('auth-container').style.display = 'none';
+      document.getElementById('app-container').style.display = 'block';
+      document.getElementById('userInfo').innerText = 'Sessão: ' + (user.email || 'Ativa');
+      atualizarTotalHoje();
+    }
+
+    function mostrarLogin() {
+      document.getElementById('auth-container').style.display = 'block';
+      document.getElementById('app-container').style.display = 'none';
+      pararCamera(true);
+    }
+
+    async function criarConta() {
+      if (!supabaseClient) return mostrarAuthMsg('Erro: Supabase não ligado.', '#fca5a5');
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+
+      if (!email || password.length < 6) {
+        return mostrarAuthMsg('Preenche o e-mail e uma palavra-passe (mín. 6 caracteres).', '#fca5a5');
+      }
+
+      mostrarAuthMsg('A criar conta...');
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+
+      if (error) {
+        mostrarAuthMsg('Erro ao criar conta: ' + error.message, '#fca5a5');
+      } else if (data.session) {
+        mostrarAuthMsg('');
+        mostrarApp(data.user);
+      } else {
+        mostrarAuthMsg('Conta criada! Se a confirmação por e-mail estiver ativa, verifica o teu e-mail.', '#86efac');
+      }
+    }
+
+    async function fazerLogin() {
+      if (!supabaseClient) return mostrarAuthMsg('Erro: Supabase não ligado.', '#fca5a5');
+      const email = document.getElementById('authEmail').value.trim();
+      const password = document.getElementById('authPassword').value;
+
+      if (!email || !password) {
+        return mostrarAuthMsg('Insere o teu e-mail e palavra-passe.', '#fca5a5');
+      }
+
+      mostrarAuthMsg('A entrar...');
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        mostrarAuthMsg('Erro no login: ' + error.message, '#fca5a5');
+      } else {
+        mostrarAuthMsg('');
+        mostrarApp(data.user);
+      }
+    }
+
+    async function fazerLogout() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      document.getElementById('authPassword').value = '';
+      mostrarLogin();
+    }
+
+    async function verificarSessao() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user) {
+        mostrarApp(session.user);
+      } else {
+        mostrarLogin();
+      }
+    }
+
+    // Permitir premir Enter para fazer login
+    document.getElementById('authPassword').addEventListener('keypress', function (e) {
+      if (e.key === 'Enter') fazerLogin();
+    });
+
+    // === 2. UTILITÁRIOS ===
     function setStatus(msg, tipo = '') {
       const el = document.getElementById('status');
       el.innerText = msg;
@@ -250,7 +374,7 @@
       return val;
     }
 
-    // === 2. CÂMARA / SCANNER COM PESQUISA AUTOMÁTICA ===
+    // === 3. CÂMARA / SCANNER COM PESQUISA AUTOMÁTICA ===
     function iniciarCamera() {
       try {
         if (typeof Html5Qrcode === 'undefined') {
@@ -276,7 +400,6 @@
             document.getElementById('codigoManual').value = codigoLimpo;
             setStatus('Código lido: ' + codigoLimpo + ' — a pesquisar automaticamente...');
 
-            // Para a câmara e dispara a pesquisa automaticamente
             pararCamera(true).finally(() => {
               buscarProduto(codigoLimpo);
             });
@@ -307,7 +430,7 @@
       });
     }
 
-    // === 3. PESQUISA DE PRODUTOS (CÓDIGO OU NOME) ===
+    // === 4. PESQUISA DE PRODUTOS (CÓDIGO OU NOME) ===
     function pesquisarInput() {
       const termo = document.getElementById('codigoManual').value.trim();
       if (!termo) {
@@ -397,7 +520,7 @@
       document.getElementById('total_' + idx).innerText = 'Total: ' + total.toFixed(2) + ' MT';
     }
 
-    // === 4. REGISTAR VENDA NO SUPABASE ===
+    // === 5. REGISTAR VENDA NO SUPABASE ===
     async function registarVenda(idx) {
       const p = ultimosProdutos[idx];
       if (!p) {
@@ -431,7 +554,6 @@
 
         setStatus(`Venda registada: ${qtd}x ${nome} (${total.toFixed(2)} MT)`, 'ok');
 
-        // Mostra o recibo logo após registar a venda
         mostrarRecibo({
           nome: nome,
           codigo: codigo,
@@ -450,7 +572,7 @@
       }
     }
 
-    // === 5. RECIBO, IMPRESSÃO E PDF ===
+    // === 6. RECIBO, IMPRESSÃO E PDF ===
     function mostrarRecibo(dados) {
       ultimaVenda = dados;
       const preview = document.getElementById('reciboPreview');
@@ -479,12 +601,12 @@
         <html>
           <head>
             <title>Recibo - VICE_VERSA Das Neves</title>
-           <style>
+            <style>
               @page {
                 size: 80mm 110mm;
                 margin: 0;
               }
-             body {
+              body {
                 font-family: monospace;
                 width: 74mm;
                 margin: 0 auto;
@@ -567,7 +689,7 @@
       doc.save('recibo_' + Date.now() + '.pdf');
     }
 
-    // === 6. CONSULTAR REGISTOS (HISTÓRICO DE VENDAS) ===
+    // === 7. CONSULTAR REGISTOS (HISTÓRICO DE VENDAS) ===
     async function consultarRegistos() {
       const area = document.getElementById('listaRegistos');
       area.innerHTML = '<p style="text-align:center; color:#cbd5e1;">A carregar registos...</p>';
@@ -598,25 +720,25 @@
           const metodo = v.metodo_pagamento || 'Numerário';
           const dataTxt = v.created_at ? new Date(v.created_at).toLocaleString('pt-PT') : '-';
 
-         html += `
-  <div class="registo-item">
-    <div class="registo-num">#${idx + 1}</div>
-    <div class="registo-info">
-      <p style="margin:0;"><strong>Código: ${codigo}</strong></p>
-      <p style="margin:2px 0;">Qtd: ${qtd} x ${preco.toFixed(2)} MT | <strong>Total: ${total.toFixed(2)} MT</strong></p>
-      <p style="margin:0; font-size:0.85rem; color:#94a3b8;">${metodo} • ${dataTxt}</p>
-    </div>
-    <div class="registo-acoes">
-      <button class="btn-success" onclick="abrirReciboAntigo(${idx}); setTimeout(descarregarPDF, 150);">
-        📥 Descarregar
-      </button>
-      <button class="btn-primary" onclick="abrirReciboAntigo(${idx}); setTimeout(imprimirRecibo, 150);">
-        🖨️ Imprimir
-      </button>
-    </div>
-  </div>
-`;
-          });
+          html += `
+            <div class="registo-item">
+              <div class="registo-num">#${idx + 1}</div>
+              <div class="registo-info">
+                <p style="margin:0;"><strong>Código: ${codigo}</strong></p>
+                <p style="margin:2px 0;">Qtd: ${qtd} x ${preco.toFixed(2)} MT | <strong>Total: ${total.toFixed(2)} MT</strong></p>
+                <p style="margin:0; font-size:0.85rem; color:#94a3b8;">${metodo} • ${dataTxt}</p>
+              </div>
+              <div class="registo-acoes">
+                <button class="btn-success" onclick="abrirReciboAntigo(${idx}); setTimeout(descarregarPDF, 150);">
+                  📥 Descarregar
+                </button>
+                <button class="btn-primary" onclick="abrirReciboAntigo(${idx}); setTimeout(imprimirRecibo, 150);">
+                  🖨️ Imprimir
+                </button>
+              </div>
+            </div>
+          `;
+        });
         area.innerHTML = html;
       } catch (err) {
         area.innerHTML = '<p style="color:#fca5a5;">Erro: ' + err.message + '</p>';
@@ -643,7 +765,8 @@
         dataHora: dataHora
       });
     }
-    // === 7. TOTAL DE VENDAS DO DIA (HOJE) ===
+
+    // === 8. TOTAL DE VENDAS DO DIA (HOJE) ===
     async function atualizarTotalHoje() {
       if (!supabaseClient) return;
 
@@ -651,7 +774,6 @@
       const qtdEl = document.getElementById('qtdVendasDia');
       if (!totalEl || !qtdEl) return;
 
-      // Calcula o início do dia de hoje (00:00:00 no horário local)
       const inicioHoje = new Date();
       inicioHoje.setHours(0, 0, 0, 0);
 
@@ -686,8 +808,8 @@
       }
     }
 
-    // Atualiza automaticamente assim que a página abre
-    window.addEventListener('load', atualizarTotalHoje);
+    // Ao abrir a página, verifica se já há sessão iniciada
+    window.addEventListener('load', verificarSessao);
   </script>
 </body>
 </html>
