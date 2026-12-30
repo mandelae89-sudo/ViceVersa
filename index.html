@@ -458,7 +458,7 @@
       });
     }
 
-    // Procura o código na tabela 'produtos' e preenche tudo com os dados REAIS
+    // Procura o código na tabela 'produtos' e preenche tudo automaticamente
     async function verificarProdutoAdmin(codigoOpcional) {
       const codigo = (codigoOpcional || document.getElementById('prodCodigo').value).trim();
       const msg = document.getElementById('msgProduto');
@@ -472,11 +472,10 @@
       msg.style.color = '#cbd5e1';
       msg.innerText = 'A procurar código no armazém...';
 
-      // Usa .ilike com % para encontrar mesmo que haja espaços extras na base de dados
       const { data, error } = await supabaseClient
         .from('produtos')
         .select('*')
-        .ilike('codigo_barras', `%${codigo}%`)
+        .or(`codigo_barras.eq.${codigo},codigo_barras.ilike.%${codigo}%`)
         .limit(1);
 
       if (error) {
@@ -489,7 +488,6 @@
         const p = data[0];
         produtoAdminExistenteId = p.id;
 
-        // Preenche com os valores REAIS da tabela produtos
         document.getElementById('prodCodigo').value = String(p.codigo_barras || codigo).trim();
         document.getElementById('prodNome').value = p.nome || '';
         document.getElementById('prodPreco').value = obterPreco(p);
@@ -500,8 +498,15 @@
         document.getElementById('prodStockAtual').value = stockReal;
         document.getElementById('prodStockInicial').value = stockInicialReal;
 
+        // Coloca o cursor logo na quantidade (Stock Atual) para facilitar
+        const campoStock = document.getElementById('prodStockAtual');
+        if (campoStock) {
+          campoStock.focus();
+          campoStock.select();
+        }
+
         msg.style.color = '#38bdf8';
-        msg.innerText = `Produto encontrado: ${p.nome} | Stock atual: ${stockReal}`;
+        msg.innerText = `Produto encontrado: ${p.nome} | Agora só ajusta a quantidade e clica em Guardar.`;
       } else {
         produtoAdminExistenteId = null;
         document.getElementById('prodNome').value = '';
@@ -510,7 +515,7 @@
         document.getElementById('prodStockAtual').value = '1';
 
         msg.style.color = '#f59e0b';
-        msg.innerText = 'Código novo! Preenche os dados para adicionar ao armazém.';
+        msg.innerText = 'Código novo! Preenche o Nome, Preço e Quantidade para adicionar.';
       }
     }
 
