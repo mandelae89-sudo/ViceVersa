@@ -246,21 +246,36 @@
           <button class="btn-admin" onclick="toggleGestaoProdutos()">Gerir Produtos (Admin)</button>
 
           <div id="painel-produtos" style="display: none; margin-top: 14px; border-top: 1px solid #334155; padding-top: 14px;">
-            <h3 style="margin: 0 0 12px; color: #f59e0b; text-align: center;">Adicionar Novo Produto</h3>
+            <h3 style="margin: 0 0 12px; color: #f59e0b; text-align: center;">Gerir / Adicionar Produto</h3>
 
             <label for="prodCodigo">Código de Barras:</label>
-            <input type="text" id="prodCodigo" placeholder="Ex: 6009678261410" autocomplete="off" />
+            <input type="text" id="prodCodigo" placeholder="Ex: 6009678260536" autocomplete="off" />
+
+            <!-- Botões para procurar/escanear dentro da gestão de produtos -->
+            <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+              <button class="btn-primary" type="button" onclick="verificarProdutoAdmin()">Verificar Código</button>
+              <button class="btn-admin" type="button" onclick="scanearParaAdmin()">Scanear Código</button>
+            </div>
+            <div id="readerAdmin" style="width: 100%; border-radius: 8px; overflow: hidden; margin-bottom: 10px;"></div>
 
             <label for="prodNome">Nome do Produto:</label>
-            <input type="text" id="prodNome" placeholder="Ex: Champô 250ml" autocomplete="off" />
+            <input type="text" id="prodNome" placeholder="Ex: Líquido_Maq" autocomplete="off" />
 
             <label for="prodPreco">Preço de Venda (MT):</label>
-            <input type="number" id="prodPreco" step="0.01" min="0" placeholder="Ex: 150.00" />
+            <input type="number" id="prodPreco" step="0.01" min="0" placeholder="Ex: 120.00" />
 
-            <label for="prodStock">Stock Inicial:</label>
-            <input type="number" id="prodStock" min="0" value="1" placeholder="Ex: 10" />
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div>
+                <label for="prodStockInicial">Stock Inicial (Mês):</label>
+                <input type="number" id="prodStockInicial" min="0" value="0" />
+              </div>
+              <div>
+                <label for="prodStockAtual">Stock Atual:</label>
+                <input type="number" id="prodStockAtual" min="0" value="1" />
+              </div>
+            </div>
 
-            <button class="btn-success" onclick="adicionarProduto()">Guardar Produto</button>
+            <button class="btn-success" onclick="guardarOuAtualizarProduto()">Guardar / Atualizar Produto</button>
             <p id="msgProduto" style="text-align: center; font-size: 0.9rem; margin: 12px 0 0; color: #cbd5e1;"></p>
           </div>
         </div>
@@ -318,6 +333,7 @@
       if (adminDiv) {
         if (user.email && user.email.toLowerCase() === ADMIN_EMAIL) {
           adminDiv.style.display = 'block';
+          verificarViradaMesStock();
         } else {
           adminDiv.style.display = 'none';
         }
@@ -376,17 +392,127 @@
     });
 
     // === 1.2 GESTÃO DE PRODUTOS (APENAS ADMIN) ===
+    let produtoAdminExistenteId = null;
+    let html5QrCodeAdmin = null;
+
     function toggleGestaoProdutos() {
       const painel = document.getElementById('painel-produtos');
       if (!painel) return;
       painel.style.display = painel.style.display === 'none' ? 'block' : 'none';
     }
 
-    async function adicionarProduto() {
+    // Verifica automaticamente se já mudámos de mês (dia 01 ou primeira abertura do mês)
+    async function verificarViradaMesStock() {
+      if (!supabaseClient) return;
+      const agora = new Date();
+      const mesAtual = agora.getFullYear() + '-' + String(agora.getMonth() + 1).padStart(2, '0');
+      const ultimoMes = localStorage.getItem('vv_mes_stock_inicial');
+
+      if (agora.getDate() === 1 && ultimoMes !== mesAtual) {
+        try {
+          const { data: produtos, error } = await supabaseClient
+            .from('produtos')
+            .select('id, stock_atual, stock, estoque, quantidade, mes_stock_inicial');
+          if (error || !produtos) return;
+
+          for (const p of produtos) {
+            if (p.mes_stock_inicial !== mesAtual) {
+              const atual = Number(p.stock_atual ?? p.stock ?? p.estoque ?? p.quantidade ?? 0);
+              await supabaseClient
+                .from('produtos')
+                .update({ stock_inicial: atual, mes_stock_inicial: mesAtual })
+                .eq('id', p.id);
+            }
+          }
+          localStorage.setItem('vv_mes_stock_inicial', mesAtual);
+          setStatus('Stock inicial atualizado para o novo mês (' + mesAtual + ')!', 'ok');
+        } catch (err) {
+          console.error('Erro na atualização mensal de stock:', err.message);
+        }
+      }
+    }
+
+    // Scanear código de barras diretamente em "Gerir Produtos"
+    function scanearParaAdmin() {
+      if (typeof Html5Qrcode === 'undefined') {
+        alert('Biblioteca da câmara não carregou.');
+        return;
+      }
+      if (!html5QrCodeAdmin) {
+        html5QrCodeAdmin = new Html5Qrcode('readerAdmin');
+      }
+      html5QrCodeAdmin.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 130 } },
+        (decodedText) => {
+          const codigoLimpo = String(decodedText || '').trim();
+          document.getElementById('prodCodigo').value = codigoLimpo;
+          html5QrCodeAdmin.stop().catch(() => {});
+          verificarProdutoAdmin(codigoLimpo);
+        },
+        () => {}
+      ).catch((err) => {
+        const msg = document.getElementById('msgProduto');
+        msg.style.color = '#fca5a5';
+        msg.innerText = 'Erro ao abrir câmara: ' + err;
+      });
+    }
+
+    // Procura o código na tabela 'produtos' e preenche tudo se já existir
+    async function verificarProdutoAdmin(codigoOpcional) {
+      const codigo = (codigoOpcional || document.getElementById('prodCodigo').value).trim();
+      const msg = document.getElementById('msgProduto');
+
+      if (!codigo) {
+        msg.style.color = '#fca5a5';
+        msg.innerText = 'Digita ou scaneia um código de barras primeiro.';
+        return;
+      }
+
+      msg.style.color = '#cbd5e1';
+      msg.innerText = 'A procurar código no armazém...';
+
+      const { data, error } = await supabaseClient
+        .from('produtos')
+        .select('*')
+        .eq('codigo_barras', codigo)
+        .limit(1);
+
+      if (error) {
+        msg.style.color = '#fca5a5';
+        msg.innerText = 'Erro ao consultar: ' + error.message;
+        return;
+      }
+
+      if (data && data.length > 0) {
+        const p = data[0];
+        produtoAdminExistenteId = p.id;
+        document.getElementById('prodNome').value = p.nome || '';
+        document.getElementById('prodPreco').value = obterPreco(p);
+        document.getElementById('prodStockAtual').value = Number(p.stock_atual ?? p.stock ?? p.estoque ?? p.quantidade ?? 0);
+        document.getElementById('prodStockInicial').value = Number(p.stock_inicial ?? 0);
+
+        msg.style.color = '#38bdf8';
+        msg.innerText = 'Produto já existe no armazém! Dados e stock atual carregados.';
+      } else {
+        produtoAdminExistenteId = null;
+        document.getElementById('prodNome').value = '';
+        document.getElementById('prodPreco').value = '';
+        document.getElementById('prodStockInicial').value = '0';
+        document.getElementById('prodStockAtual').value = '1';
+
+        msg.style.color = '#f59e0b';
+        msg.innerText = 'Código novo! Preenche os dados para adicionar ao armazém.';
+      }
+    }
+
+    // Guarda novo produto OU atualiza o existente
+    async function guardarOuAtualizarProduto() {
       const codigo = document.getElementById('prodCodigo').value.trim();
       const nome = document.getElementById('prodNome').value.trim();
       const preco = parseFloat(document.getElementById('prodPreco').value);
-      const stock = parseInt(document.getElementById('prodStock').value, 10) || 0;
+      const stockInicial = parseInt(document.getElementById('prodStockInicial').value, 10) || 0;
+      const stockAtual = parseInt(document.getElementById('prodStockAtual').value, 10) || 0;
       const msg = document.getElementById('msgProduto');
 
       if (!codigo || !nome || isNaN(preco)) {
@@ -395,34 +521,45 @@
         return;
       }
 
+      const agora = new Date();
+      const mesAtual = agora.getFullYear() + '-' + String(agora.getMonth() + 1).padStart(2, '0');
+
+      const dadosProduto = {
+        codigo_barras: codigo,
+        nome: nome,
+        preco_venda: preco,
+        stock_atual: stockAtual,
+        stock_inicial: stockInicial,
+        mes_stock_inicial: mesAtual
+      };
+
       msg.style.color = '#cbd5e1';
-      msg.innerText = 'A guardar produto...';
+      msg.innerText = 'A guardar...';
 
-      try {
-        const { error } = await supabaseClient
+      let error = null;
+      if (produtoAdminExistenteId) {
+        const res = await supabaseClient
           .from('produtos')
-          .insert([{
-            codigo_barras: codigo,
-            nome: nome,
-            preco_venda: preco,
-            stock: stock
-          }]);
+          .update(dadosProduto)
+          .eq('id', produtoAdminExistenteId);
+        error = res.error;
+      } else {
+        const res = await supabaseClient
+          .from('produtos')
+          .insert([dadosProduto]);
+        error = res.error;
+      }
 
-        if (error) {
-          msg.style.color = '#fca5a5';
-          msg.innerText = 'Erro ao guardar: ' + error.message;
-        } else {
-          msg.style.color = '#4ade80';
-          msg.innerText = 'Produto adicionado com sucesso!';
-          document.getElementById('prodCodigo').value = '';
-          document.getElementById('prodNome').value = '';
-          document.getElementById('prodPreco').value = '';
-          document.getElementById('prodStock').value = '1';
-          setStatus('Novo produto adicionado: ' + nome, 'ok');
-        }
-      } catch (err) {
+      if (error) {
         msg.style.color = '#fca5a5';
-        msg.innerText = 'Erro inesperado: ' + err.message;
+        msg.innerText = 'Erro ao guardar: ' + error.message;
+      } else {
+        msg.style.color = '#4ade80';
+        msg.innerText = produtoAdminExistenteId
+          ? 'Produto e stock atualizados com sucesso!'
+          : 'Novo produto adicionado com sucesso!';
+        produtoAdminExistenteId = null;
+        setStatus('Armazém atualizado: ' + nome, 'ok');
       }
     }
 
@@ -441,7 +578,7 @@
     }
 
     function obterStock(p) {
-      const val = p.stock ?? p.stock_atual ?? p.estoque ?? p.quantidade ?? '-';
+      const val = p.stock_atual ?? p.stock ?? p.estoque ?? p.quantidade ?? '-';
       return val;
     }
 
@@ -651,7 +788,6 @@
     // === 6. RECIBO, IMPRESSÃO E PDF ===
     function mostrarRecibo(dados) {
       ultimaVenda = dados;
-      // Garante que o resultado da pesquisa não fica visível atrás do recibo
       document.getElementById('resultado').innerHTML = '';
 
       const preview = document.getElementById('reciboPreview');
