@@ -458,7 +458,7 @@
       });
     }
 
-    // Procura o código na tabela 'produtos' e preenche tudo se já existir
+    // Procura o código na tabela 'produtos' e preenche tudo com os dados REAIS
     async function verificarProdutoAdmin(codigoOpcional) {
       const codigo = (codigoOpcional || document.getElementById('prodCodigo').value).trim();
       const msg = document.getElementById('msgProduto');
@@ -472,10 +472,11 @@
       msg.style.color = '#cbd5e1';
       msg.innerText = 'A procurar código no armazém...';
 
+      // Usa .ilike com % para encontrar mesmo que haja espaços extras na base de dados
       const { data, error } = await supabaseClient
         .from('produtos')
         .select('*')
-        .eq('codigo_barras', codigo)
+        .ilike('codigo_barras', `%${codigo}%`)
         .limit(1);
 
       if (error) {
@@ -487,13 +488,20 @@
       if (data && data.length > 0) {
         const p = data[0];
         produtoAdminExistenteId = p.id;
+
+        // Preenche com os valores REAIS da tabela produtos
+        document.getElementById('prodCodigo').value = String(p.codigo_barras || codigo).trim();
         document.getElementById('prodNome').value = p.nome || '';
         document.getElementById('prodPreco').value = obterPreco(p);
-        document.getElementById('prodStockAtual').value = Number(p.stock_atual ?? p.stock ?? p.estoque ?? p.quantidade ?? 0);
-        document.getElementById('prodStockInicial').value = Number(p.stock_inicial ?? 0);
+
+        const stockReal = Number(p.stock_atual ?? p.stock ?? p.estoque ?? p.quantidade ?? 0);
+        const stockInicialReal = Number(p.stock_inicial ?? stockReal);
+
+        document.getElementById('prodStockAtual').value = stockReal;
+        document.getElementById('prodStockInicial').value = stockInicialReal;
 
         msg.style.color = '#38bdf8';
-        msg.innerText = 'Produto já existe no armazém! Dados e stock atual carregados.';
+        msg.innerText = `Produto encontrado: ${p.nome} | Stock atual: ${stockReal}`;
       } else {
         produtoAdminExistenteId = null;
         document.getElementById('prodNome').value = '';
