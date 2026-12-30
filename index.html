@@ -390,6 +390,15 @@
     document.getElementById('authPassword').addEventListener('keypress', function (e) {
       if (e.key === 'Enter') fazerLogin();
     });
+    const inputProdCodigo = document.getElementById('prodCodigo');
+    if (inputProdCodigo) {
+      inputProdCodigo.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          verificarProdutoAdmin();
+        }
+      });
+    }
 
     // === 1.2 GESTÃO DE PRODUTOS (APENAS ADMIN) ===
     let produtoAdminExistenteId = null;
