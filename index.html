@@ -251,6 +251,34 @@
       color: #4ade80;
       margin: 8px 0;
     }
+    /* Filtro de data no cartão Total de Vendas */
+    .filtro-dia-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .filtro-dia-wrap input[type="date"] {
+      width: auto;
+      margin: 0;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.85rem;
+    }
+    .btn-hoje {
+      width: auto;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      background: #334155;
+      color: #f1f5f9;
+      border-radius: 6px;
+      margin: 0;
+    }
   </style>
 </head>
 <body>
@@ -278,14 +306,18 @@
 
     <h1>VICE_VERSA Das Neves</h1>
 
-    <!-- Resumo de Vendas do Dia -->
+    <!-- Resumo de Vendas do Dia (com filtro de data) -->
     <div class="card" style="text-align: center; border: 1px solid rgba(74, 222, 128, 0.35);">
-      <div style="font-size: 0.9rem; color: #cbd5e1;">Total de Vendas de Hoje</div>
+      <div id="tituloTotalDia" style="font-size: 0.9rem; color: #cbd5e1;">Total de Vendas de Hoje</div>
       <div id="totalDia" style="font-size: 1.7rem; font-weight: bold; color: #4ade80; margin: 4px 0;">
         0.00 MT
       </div>
       <div id="qtdVendasDia" style="font-size: 0.85rem; color: #94a3b8;">
         0 venda(s) registada(s) hoje
+      </div>
+      <div class="filtro-dia-wrap">
+        <input type="date" id="filtroDataVenda" onchange="atualizarTotalHoje(this.value)" />
+        <button type="button" class="btn-hoje" onclick="voltarParaHoje()">Hoje</button>
       </div>
     </div>
 
@@ -1229,22 +1261,56 @@
       });
     }
 
-    // === 8. TOTAL DE VENDAS DO DIA (HOJE) ===
-    async function atualizarTotalHoje() {
+    // === 8. TOTAL DE VENDAS DO DIA (COM FILTRO DE DATA) ===
+    function formatarDataInput(dataObj) {
+      const ano = dataObj.getFullYear();
+      const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
+      const dia = String(dataObj.getDate()).padStart(2, '0');
+      return `${ano}-${mes}-${dia}`;
+    }
+
+    function voltarParaHoje() {
+      const input = document.getElementById('filtroDataVenda');
+      const hojeStr = formatarDataInput(new Date());
+      if (input) input.value = hojeStr;
+      atualizarTotalHoje(hojeStr);
+    }
+
+    async function atualizarTotalHoje(dataEscolhida) {
       if (!supabaseClient) return;
 
       const totalEl = document.getElementById('totalDia');
       const qtdEl = document.getElementById('qtdVendasDia');
+      const tituloEl = document.getElementById('tituloTotalDia');
+      const inputData = document.getElementById('filtroDataVenda');
       if (!totalEl || !qtdEl) return;
 
-      const inicioHoje = new Date();
-      inicioHoje.setHours(0, 0, 0, 0);
+      const hojeStr = formatarDataInput(new Date());
+      const dataStr = dataEscolhida || (inputData && inputData.value) || hojeStr;
+
+      if (inputData && !inputData.value) {
+        inputData.value = dataStr;
+      }
+
+      const [ano, mes, dia] = dataStr.split('-').map(Number);
+      const inicioDia = new Date(ano, mes - 1, dia, 0, 0, 0, 0);
+      const fimDia = new Date(ano, mes - 1, dia, 23, 59, 59, 999);
+
+      const ehHoje = dataStr === hojeStr;
+      const dataFormatada = inicioDia.toLocaleDateString('pt-PT');
+
+      if (tituloEl) {
+        tituloEl.innerText = ehHoje
+          ? 'Total de Vendas de Hoje'
+          : `Total de Vendas (${dataFormatada})`;
+      }
 
       try {
         const { data, error } = await supabaseClient
           .from('vendas')
           .select('total, quantidade, preco_unitario, created_at')
-          .gte('created_at', inicioHoje.toISOString());
+          .gte('created_at', inicioDia.toISOString())
+          .lte('created_at', fimDia.toISOString());
 
         if (error) {
           console.error('Erro ao somar vendas do dia:', error.message);
@@ -1265,7 +1331,9 @@
         }
 
         totalEl.innerText = somaTotal.toFixed(2) + ' MT';
-        qtdEl.innerText = numVendas + ' venda(s) registada(s) hoje';
+        qtdEl.innerText = ehHoje
+          ? `${numVendas} venda(s) registada(s) hoje`
+          : `${numVendas} venda(s) em ${dataFormatada}`;
       } catch (err) {
         console.error('Erro ao calcular total do dia:', err.message);
       }
