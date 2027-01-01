@@ -84,87 +84,6 @@
       font-size: 0.85rem;
       margin: 0;
     }
-    /* Barra de filtros/controlo de Consultar Registos */
-    .registos-toolbar {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 12px;
-      padding: 10px;
-      background: rgba(15, 23, 42, 0.7);
-      border: 1px solid #334155;
-      border-radius: 8px;
-    }
-    @media (max-width: 480px) {
-      .registos-toolbar {
-        grid-template-columns: 1fr;
-      }
-    }
-    .registos-toolbar label {
-      display: block;
-      font-size: 0.75rem;
-      color: #94a3b8;
-      margin-bottom: 4px;
-    }
-    .registos-toolbar select {
-      width: 100%;
-      padding: 8px;
-      border-radius: 6px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 0.85rem;
-    }
-    .grupo-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #0f172a;
-      border-left: 3px solid #6366f1;
-      padding: 8px 10px;
-      margin: 12px 0 8px;
-      border-radius: 6px;
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #cbd5e1;
-    }
-    .grupo-header span.grupo-total {
-      color: #4ade80;
-    }
-    /* Modo Compacto */
-    .registo-compacto {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 10px;
-      margin-bottom: 6px;
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid rgba(56, 189, 248, 0.2);
-      border-radius: 6px;
-      font-size: 0.82rem;
-      gap: 8px;
-    }
-    /* Modo Tabela */
-    .tabela-wrap {
-      overflow-x: auto;
-      margin-top: 6px;
-    }
-    .tabela-registos {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-    }
-    .tabela-registos th,
-    .tabela-registos td {
-      padding: 8px 6px;
-      text-align: left;
-      border-bottom: 1px solid #334155;
-      white-space: nowrap;
-    }
-    .tabela-registos th {
-      background: #0f172a;
-      color: #38bdf8;
-    }
     h1 {
       text-align: center;
       font-size: 1.5rem;
@@ -251,34 +170,6 @@
       color: #4ade80;
       margin: 8px 0;
     }
-    /* Filtro de data no cartão Total de Vendas */
-    .filtro-dia-wrap {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-    .filtro-dia-wrap input[type="date"] {
-      width: auto;
-      margin: 0;
-      padding: 6px 10px;
-      border-radius: 6px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #f8fafc;
-      font-size: 0.85rem;
-    }
-    .btn-hoje {
-      width: auto;
-      padding: 6px 12px;
-      font-size: 0.8rem;
-      background: #334155;
-      color: #f1f5f9;
-      border-radius: 6px;
-      margin: 0;
-    }
   </style>
 </head>
 <body>
@@ -306,18 +197,14 @@
 
     <h1>VICE_VERSA Das Neves</h1>
 
-    <!-- Resumo de Vendas do Dia (com filtro de data) -->
+    <!-- Resumo de Vendas do Dia -->
     <div class="card" style="text-align: center; border: 1px solid rgba(74, 222, 128, 0.35);">
-      <div id="tituloTotalDia" style="font-size: 0.9rem; color: #cbd5e1;">Total de Vendas de Hoje</div>
+      <div style="font-size: 0.9rem; color: #cbd5e1;">Total de Vendas de Hoje</div>
       <div id="totalDia" style="font-size: 1.7rem; font-weight: bold; color: #4ade80; margin: 4px 0;">
         0.00 MT
       </div>
       <div id="qtdVendasDia" style="font-size: 0.85rem; color: #94a3b8;">
         0 venda(s) registada(s) hoje
-      </div>
-      <div class="filtro-dia-wrap">
-        <input type="date" id="filtroDataVenda" onchange="atualizarTotalHoje(this.value)" />
-        <button type="button" class="btn-hoje" onclick="voltarParaHoje()">Hoje</button>
       </div>
     </div>
 
@@ -398,39 +285,6 @@
       <div>
         <div class="card">
           <button class="btn-primary" style="background-color: #6366f1;" onclick="consultarRegistos()">Consultar Registos (Vendas)</button>
-
-          <!-- Barra de opções: Ordenar, Agrupar e Ver em -->
-          <div id="toolbarRegistos" class="registos-toolbar" style="display: none;">
-            <div>
-              <label for="ordenarPor">Ordenar por</label>
-              <select id="ordenarPor" onchange="renderizarRegistos()">
-                <option value="recente">Mais recentes</option>
-                <option value="antigo">Mais antigas</option>
-                <option value="maior_valor">Maior valor</option>
-                <option value="menor_valor">Menor valor</option>
-                <option value="maior_qtd">Maior quantidade</option>
-                <option value="codigo_az">Código (A–Z)</option>
-              </select>
-            </div>
-            <div>
-              <label for="agruparPor">Agrupar em</label>
-              <select id="agruparPor" onchange="renderizarRegistos()">
-                <option value="nenhum">Sem agrupamento</option>
-                <option value="data">Por Data</option>
-                <option value="metodo">Por Pagamento</option>
-                <option value="codigo">Por Código</option>
-              </select>
-            </div>
-            <div>
-              <label for="verComo">Ver em</label>
-              <select id="verComo" onchange="renderizarRegistos()">
-                <option value="lista">Lista detalhada</option>
-                <option value="compacto">Lista compacta</option>
-                <option value="tabela">Tabela</option>
-              </select>
-            </div>
-          </div>
-
           <div id="listaRegistos" style="margin-top: 12px;"></div>
         </div>
       </div>
@@ -1075,14 +929,13 @@
     // === 7. CONSULTAR REGISTOS (HISTÓRICO DE VENDAS) ===
     async function consultarRegistos() {
       const area = document.getElementById('listaRegistos');
-      const toolbar = document.getElementById('toolbarRegistos');
       area.innerHTML = '<p style="text-align:center; color:#cbd5e1;">A carregar registos...</p>';
       try {
         const { data, error } = await supabaseClient
           .from('vendas')
           .select('*')
           .order('id', { ascending: false })
-          .limit(50);
+          .limit(20);
 
         if (error) {
           area.innerHTML = '<p style="color:#fca5a5;">Erro ao consultar: ' + error.message + '</p>';
@@ -1090,154 +943,43 @@
         }
 
         if (!data || data.length === 0) {
-          if (toolbar) toolbar.style.display = 'none';
           area.innerHTML = '<p style="text-align:center; color:#cbd5e1;">Ainda não há vendas registadas.</p>';
           return;
         }
 
         registosCarregados = data;
-        if (toolbar) toolbar.style.display = 'grid';
-        renderizarRegistos();
+        let html = '';
+        data.forEach((v, idx) => {
+          const codigo = v.codigo_lido || v.codigo_barras || '-';
+          const qtd = Number(v.quantidade || 1);
+          const preco = Number(v.preco_unitario || 0);
+          const total = Number(v.total || qtd * preco);
+          const metodo = v.metodo_pagamento || 'Numerário';
+          const dataTxt = v.created_at ? new Date(v.created_at).toLocaleString('pt-PT') : '-';
+
+          html += `
+            <div class="registo-item">
+              <div class="registo-num">#${idx + 1}</div>
+              <div class="registo-info">
+                <p style="margin:0;"><strong>Código: ${codigo}</strong></p>
+                <p style="margin:2px 0;">Qtd: ${qtd} x ${preco.toFixed(2)} MT | <strong>Total: ${total.toFixed(2)} MT</strong></p>
+                <p style="margin:0; font-size:0.85rem; color:#94a3b8;">${metodo} • ${dataTxt}</p>
+              </div>
+              <div class="registo-acoes">
+                <button class="btn-success" onclick="abrirReciboAntigo(${idx}); setTimeout(descarregarPDF, 150);">
+                  📥 Descarregar
+                </button>
+                <button class="btn-primary" onclick="abrirReciboAntigo(${idx}); setTimeout(imprimirRecibo, 150);">
+                  🖨️ Imprimir
+                </button>
+              </div>
+            </div>
+          `;
+        });
+        area.innerHTML = html;
       } catch (err) {
         area.innerHTML = '<p style="color:#fca5a5;">Erro: ' + err.message + '</p>';
       }
-    }
-
-    function renderizarRegistos() {
-      const area = document.getElementById('listaRegistos');
-      if (!registosCarregados || registosCarregados.length === 0) return;
-
-      const ordenarPor = document.getElementById('ordenarPor')?.value || 'recente';
-      const agruparPor = document.getElementById('agruparPor')?.value || 'nenhum';
-      const verComo = document.getElementById('verComo')?.value || 'lista';
-
-      // Mantém o índice original para o botão Imprimir / Descarregar funcionar sempre
-      const lista = registosCarregados.map((v, originalIdx) => {
-        const qtd = Number(v.quantidade || 1);
-        const preco = Number(v.preco_unitario || 0);
-        const total = Number(v.total || qtd * preco);
-        const codigo = String(v.codigo_lido || v.codigo_barras || '-');
-        const metodo = v.metodo_pagamento || 'Numerário';
-        const dataObj = v.created_at ? new Date(v.created_at) : null;
-        return { v, originalIdx, qtd, preco, total, codigo, metodo, dataObj };
-      });
-
-      // 1. Ordenar
-      lista.sort((a, b) => {
-        if (ordenarPor === 'recente') return (b.v.id || 0) - (a.v.id || 0);
-        if (ordenarPor === 'antigo') return (a.v.id || 0) - (b.v.id || 0);
-        if (ordenarPor === 'maior_valor') return b.total - a.total;
-        if (ordenarPor === 'menor_valor') return a.total - b.total;
-        if (ordenarPor === 'maior_qtd') return b.qtd - a.qtd;
-        if (ordenarPor === 'codigo_az') return a.codigo.localeCompare(b.codigo);
-        return 0;
-      });
-
-      // 2. Agrupar
-      const grupos = {};
-      lista.forEach((item) => {
-        let chave = 'Todas as Vendas';
-        if (agruparPor === 'data') {
-          chave = item.dataObj ? item.dataObj.toLocaleDateString('pt-PT') : 'Sem data';
-        } else if (agruparPor === 'metodo') {
-          chave = item.metodo;
-        } else if (agruparPor === 'codigo') {
-          chave = 'Código: ' + item.codigo;
-        }
-        if (!grupos[chave]) grupos[chave] = [];
-        grupos[chave].push(item);
-      });
-
-      // 3. Renderizar conforme o modo escolhido
-      let html = '';
-      Object.keys(grupos).forEach((chave) => {
-        const itens = grupos[chave];
-        const somaGrupo = itens.reduce((acc, it) => acc + it.total, 0);
-
-        if (agruparPor !== 'nenhum') {
-          html += `
-            <div class="grupo-header">
-              <span>${chave} (${itens.length})</span>
-              <span class="grupo-total">${somaGrupo.toFixed(2)} MT</span>
-            </div>
-          `;
-        }
-
-        if (verComo === 'tabela') {
-          html += `
-            <div class="tabela-wrap">
-              <table class="tabela-registos">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Código</th>
-                    <th>Qtd</th>
-                    <th>Total</th>
-                    <th>Pag.</th>
-                    <th>Data</th>
-                    <th>Ações</th>
-                  </tr>
-                </thead>
-                <tbody>
-          `;
-          itens.forEach((it, i) => {
-            const dataTxt = it.dataObj ? it.dataObj.toLocaleDateString('pt-PT') : '-';
-            html += `
-              <tr>
-                <td>${i + 1}</td>
-                <td>${it.codigo}</td>
-                <td>${it.qtd}</td>
-                <td><strong>${it.total.toFixed(2)} MT</strong></td>
-                <td>${it.metodo}</td>
-                <td>${dataTxt}</td>
-                <td>
-                  <button class="btn-success" style="width:auto; padding:4px 6px; font-size:0.75rem; margin:0;" onclick="abrirReciboAntigo(${it.originalIdx}); setTimeout(descarregarPDF, 150);">PDF</button>
-                  <button class="btn-primary" style="width:auto; padding:4px 6px; font-size:0.75rem; margin:0;" onclick="abrirReciboAntigo(${it.originalIdx}); setTimeout(imprimirRecibo, 150);">🖨️</button>
-                </td>
-              </tr>
-            `;
-          });
-          html += '</tbody></table></div>';
-        } else if (verComo === 'compacto') {
-          itens.forEach((it, i) => {
-            html += `
-              <div class="registo-compacto">
-                <div><strong>#${i + 1}</strong> ${it.codigo} <span style="color:#94a3b8;">(${it.qtd}x)</span></div>
-                <div style="color:#4ade80; font-weight:bold;">${it.total.toFixed(2)} MT</div>
-                <div style="display:flex; gap:4px;">
-                  <button class="btn-success" style="width:auto; padding:4px 7px; font-size:0.75rem; margin:0;" onclick="abrirReciboAntigo(${it.originalIdx}); setTimeout(descarregarPDF, 150);">PDF</button>
-                  <button class="btn-primary" style="width:auto; padding:4px 7px; font-size:0.75rem; margin:0;" onclick="abrirReciboAntigo(${it.originalIdx}); setTimeout(imprimirRecibo, 150);">🖨️</button>
-                </div>
-              </div>
-            `;
-          });
-        } else {
-          // Lista detalhada (padrão)
-          itens.forEach((it, i) => {
-            const dataTxt = it.dataObj ? it.dataObj.toLocaleString('pt-PT') : '-';
-            html += `
-              <div class="registo-item">
-                <div class="registo-num">#${i + 1}</div>
-                <div class="registo-info">
-                  <p style="margin:0;"><strong>Código: ${it.codigo}</strong></p>
-                  <p style="margin:2px 0;">Qtd: ${it.qtd} x ${it.preco.toFixed(2)} MT | <strong>Total: ${it.total.toFixed(2)} MT</strong></p>
-                  <p style="margin:0; font-size:0.85rem; color:#94a3b8;">${it.metodo} • ${dataTxt}</p>
-                </div>
-                <div class="registo-acoes">
-                  <button class="btn-success" onclick="abrirReciboAntigo(${it.originalIdx}); setTimeout(descarregarPDF, 150);">
-                    📥 Descarregar
-                  </button>
-                  <button class="btn-primary" onclick="abrirReciboAntigo(${it.originalIdx}); setTimeout(imprimirRecibo, 150);">
-                    🖨️ Imprimir
-                  </button>
-                </div>
-              </div>
-            `;
-          });
-        }
-      });
-
-      area.innerHTML = html;
     }
 
     function abrirReciboAntigo(idx) {
@@ -1261,56 +1003,22 @@
       });
     }
 
-    // === 8. TOTAL DE VENDAS DO DIA (COM FILTRO DE DATA) ===
-    function formatarDataInput(dataObj) {
-      const ano = dataObj.getFullYear();
-      const mes = String(dataObj.getMonth() + 1).padStart(2, '0');
-      const dia = String(dataObj.getDate()).padStart(2, '0');
-      return `${ano}-${mes}-${dia}`;
-    }
-
-    function voltarParaHoje() {
-      const input = document.getElementById('filtroDataVenda');
-      const hojeStr = formatarDataInput(new Date());
-      if (input) input.value = hojeStr;
-      atualizarTotalHoje(hojeStr);
-    }
-
-    async function atualizarTotalHoje(dataEscolhida) {
+    // === 8. TOTAL DE VENDAS DO DIA (HOJE) ===
+    async function atualizarTotalHoje() {
       if (!supabaseClient) return;
 
       const totalEl = document.getElementById('totalDia');
       const qtdEl = document.getElementById('qtdVendasDia');
-      const tituloEl = document.getElementById('tituloTotalDia');
-      const inputData = document.getElementById('filtroDataVenda');
       if (!totalEl || !qtdEl) return;
 
-      const hojeStr = formatarDataInput(new Date());
-      const dataStr = dataEscolhida || (inputData && inputData.value) || hojeStr;
-
-      if (inputData && !inputData.value) {
-        inputData.value = dataStr;
-      }
-
-      const [ano, mes, dia] = dataStr.split('-').map(Number);
-      const inicioDia = new Date(ano, mes - 1, dia, 0, 0, 0, 0);
-      const fimDia = new Date(ano, mes - 1, dia, 23, 59, 59, 999);
-
-      const ehHoje = dataStr === hojeStr;
-      const dataFormatada = inicioDia.toLocaleDateString('pt-PT');
-
-      if (tituloEl) {
-        tituloEl.innerText = ehHoje
-          ? 'Total de Vendas de Hoje'
-          : `Total de Vendas (${dataFormatada})`;
-      }
+      const inicioHoje = new Date();
+      inicioHoje.setHours(0, 0, 0, 0);
 
       try {
         const { data, error } = await supabaseClient
           .from('vendas')
           .select('total, quantidade, preco_unitario, created_at')
-          .gte('created_at', inicioDia.toISOString())
-          .lte('created_at', fimDia.toISOString());
+          .gte('created_at', inicioHoje.toISOString());
 
         if (error) {
           console.error('Erro ao somar vendas do dia:', error.message);
@@ -1331,9 +1039,7 @@
         }
 
         totalEl.innerText = somaTotal.toFixed(2) + ' MT';
-        qtdEl.innerText = ehHoje
-          ? `${numVendas} venda(s) registada(s) hoje`
-          : `${numVendas} venda(s) em ${dataFormatada}`;
+        qtdEl.innerText = numVendas + ' venda(s) registada(s) hoje';
       } catch (err) {
         console.error('Erro ao calcular total do dia:', err.message);
       }
