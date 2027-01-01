@@ -1,22 +1,15 @@
 {
   "name": "VICE_VERSA Das Neves",
-  "short_name": "ViceVersa",
-  "description": "Aplicação de leitura de códigos de barras, registo de vendas e emissão de recibos.",
-  "start_url": "./",
+  "short_name": "VICE VERSA",
+  "start_url": ".",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0ea5e9",
-  "orientation": "portrait",
   "icons": [
     {
-      "src": "https://via.placeholder.com/192x192/0ea5e9/ffffff?text=VV",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "https://via.placeholder.com/512x512/0ea5e9/ffffff?text=VV",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "logo.jpg",
+      "sizes": "any",
+      "type": "image/jpeg"
     }
   ]
 }
